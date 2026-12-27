@@ -62,9 +62,8 @@
     </div>
 
     <div id="cg-title-slam" class="cg-title-slam hidden">
-      <div class="cg-slam-kicker">CALL OF DUTY</div>
-      <div class="cg-slam-main">使命召唤：<span class="amber">净屋行动</span></div>
-      <div class="cg-slam-sub">OPERATION CLEAN HOUSE // PUBLIC PREVIEW — CAMDEN, LONDON 03:42</div>
+      <div class="cg-cold-place">伦敦 · 卡姆登 27 号</div>
+      <div class="cg-cold-time">03:42 HRS // 公开预览版</div>
     </div>
 
     <div id="cg-intel" class="cg-intel"></div>
@@ -112,7 +111,7 @@
     <div class="hud-top">
       <div class="mission-pill">
         <span class="label" id="hud-zone-label">卡姆登雨巷</span>
-        <span class="value" id="hud-hostiles-stat">残余 20</span>
+        <span class="value hidden" id="hud-hostiles-stat">残余 20</span>
       </div>
       <div class="compass-bar"><span id="hud-compass">N 000°</span></div>
     </div>
@@ -347,6 +346,10 @@
           <input type="checkbox" id="opt-voice" checked />
         </div>
         <div class="setting-row row-inline">
+          <label for="opt-reduce-motion">减少镜头晃动（防晕动辅助）</label>
+          <input type="checkbox" id="opt-reduce-motion" />
+        </div>
+        <div class="setting-row row-inline">
           <label for="opt-invert">反转 Y 轴视角</label>
           <input type="checkbox" id="opt-invert" />
         </div>
@@ -374,7 +377,7 @@
       <div class="aar-badges" id="aar-badges"></div>
       <div class="aar-stats">
         <div class="stat-box"><span>通关用时</span><strong id="stat-time">00:00</strong></div>
-        <div class="stat-box"><span>肃清敌军</span><strong id="stat-kills">0 / 14</strong></div>
+        <div class="stat-box"><span>已处置（击毙/缴械）</span><strong id="stat-kills">0 / 20</strong></div>
         <div class="stat-box"><span>精准爆头率</span><strong id="stat-hs">0%</strong></div>
         <div class="stat-box"><span>弹道命中率</span><strong id="stat-acc">0%</strong></div>
         <div class="stat-box"><span>穿墙击杀</span><strong id="stat-wallbang">0</strong></div>
@@ -385,6 +388,15 @@
         <button id="btn-aar-menu" class="btn-secondary">返回任务简报</button>
       </div>
     </div>
+  </div>
+
+  <!-- Skippable 6.5s Cinematic Epilogue Overlay -->
+  <div id="epilogue-overlay" class="epilogue-overlay hidden">
+    <div class="letterbox-bar lb-top" style="transform:translateY(0)"></div>
+    <div class="letterbox-bar lb-bottom" style="transform:translateY(0)"></div>
+    <div id="epilogue-kicker" class="epilogue-kicker">OPERATION CLEAN HOUSE // 04:00 HRS</div>
+    <div id="epilogue-line" class="epilogue-line"></div>
+    <div class="epilogue-skip">按 [SPACE] 或点击查看评估报告</div>
   </div>
 
   <script type="module" src="/src/main.js"></script>

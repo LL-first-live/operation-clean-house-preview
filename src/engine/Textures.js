@@ -1015,24 +1015,46 @@ export class TextureLibrary {
         rCtx.fillRect(x + offset + 3, y + 3, bw - 6, bh - 6);
       }
     }
-    // Rain-soaked vertical streaks making damp brickwork catch sodium streetlamp & lightning speculars!
-    for (let s = 0; s < 22; s++) {
+    // Weathered damp/dry macro patches breaking uniform wet sheen (authentic London terrace brick!)
+    for (let p = 0; p < 8; p++) {
+      const px = rand() * size;
+      const py = rand() * size;
+      const rad = 75 + rand() * 110;
+      const isDry = p % 2 === 0;
+      const mg = rCtx.createRadialGradient(px, py, 10, px, py, rad);
+      mg.addColorStop(0.0, isDry ? 'rgba(220, 220, 220, 0.52)' : 'rgba(62, 62, 62, 0.42)');
+      mg.addColorStop(1.0, 'rgba(128, 128, 128, 0.0)');
+      rCtx.fillStyle = mg;
+      rCtx.beginPath();
+      rCtx.arc(px, py, rad, 0, Math.PI * 2);
+      rCtx.fill();
+
+      const cg = cCtx.createRadialGradient(px, py, 10, px, py, rad);
+      cg.addColorStop(0.0, isDry ? 'rgba(110, 92, 76, 0.14)' : 'rgba(10, 12, 16, 0.24)');
+      cg.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+      cCtx.fillStyle = cg;
+      cCtx.beginPath();
+      cCtx.arc(px, py, rad, 0, Math.PI * 2);
+      cCtx.fill();
+    }
+    // Rain-soaked vertical streaks & mortar soot near upper/lower edges
+    for (let s = 0; s < 16; s++) {
       const sx = rand() * size;
-      const sw = 10 + rand() * 28;
+      const sw = 10 + rand() * 24;
       const rg = rCtx.createLinearGradient(sx, 0, sx, size);
-      rg.addColorStop(0.0, 'rgba(65, 65, 65, 0.35)');
-      rg.addColorStop(0.45, 'rgba(90, 90, 90, 0.12)');
-      rg.addColorStop(1.0, 'rgba(42, 42, 42, 0.72)');
+      rg.addColorStop(0.0, 'rgba(85, 85, 85, 0.28)');
+      rg.addColorStop(0.45, 'rgba(120, 120, 120, 0.08)');
+      rg.addColorStop(1.0, 'rgba(54, 54, 54, 0.58)');
       rCtx.fillStyle = rg;
       rCtx.fillRect(sx, 0, sw, size);
       const cg = cCtx.createLinearGradient(sx, 0, sx, size);
-      cg.addColorStop(0.0, 'rgba(8, 8, 12, 0.12)');
-      cg.addColorStop(1.0, 'rgba(8, 8, 12, 0.36)');
+      cg.addColorStop(0.0, 'rgba(8, 8, 12, 0.16)');
+      cg.addColorStop(1.0, 'rgba(8, 8, 12, 0.34)');
       cCtx.fillStyle = cg;
       cCtx.fillRect(sx, 0, sw, size);
     }
 
-    const nCanvas = heightToNormalCanvas(hCanvas, 3.0);
+    const nCanvas = heightToNormalCanvas(hCanvas, 2.2);
     return {
       map: makeTex(cCanvas, 3, 2, true),
       normalMap: makeTex(nCanvas, 3, 2, false),

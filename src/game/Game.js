@@ -37,6 +37,11 @@ export class Game {
     this.hostageStandoffTimer = -1;
     this.hostageRescued = false;
     this.hostageLost = false;
+    this.entryApproach = null; // 'BLACKOUT' | 'CELLAR' | 'ASSAULT'
+    this._missionSessionId = 0;
+    this.epilogueTimer = 0;
+    this._pendingVictory = false;
+    this._epilogueTimeout = null;
     this.tripwiresDisarmed = 0;
     this.surrendersCount = 0;
     this.heartbeatTimer = 0;
@@ -146,9 +151,15 @@ export class Game {
     this._updateGunsmithStatsUI(0);
     this._exposeDebugHandle();
 
-    // Place Price & Gaz stacked outside the front porch so Opening CG Shot 1 shows them live in the rain!
+    // Place Price & Gaz stacked outside the front porch; auto-play Cold Open only once per session!
     this.squadmates.spawnSquad();
-    this.playOpeningCG();
+    let seenIntro = false;
+    try { seenIntro = sessionStorage.getItem('cleanhouse_intro_seen') === '1'; } catch { /* ignore */ }
+    if (!seenIntro) {
+      this.playOpeningCG();
+    } else {
+      this.enterLobby('PLAY');
+    }
 
     this._loop = this._loop.bind(this);
     requestAnimationFrame(this._loop);
@@ -167,6 +178,7 @@ export class Game {
   }
 
   playOpeningCG() {
+    this._missionSessionId++;
     this.state = 'INTRO_CG';
     this.nvgActive = false;
     document.body.classList.remove('in-game');
@@ -178,14 +190,19 @@ export class Game {
     this.elCinemaFxCanvas.classList.remove('hidden');
     this.elVisorRainCanvas.classList.add('hidden');
     this.hud.showScreen('NONE');
+    try { sessionStorage.setItem('cleanhouse_intro_seen', '1'); } catch { /* ignore */ }
     this.cinematics.startIntroCG(() => {
       this.enterLobby('PLAY');
     });
   }
 
   enterLobby(tab = 'PLAY') {
+    this._missionSessionId++;
+    if (this._epilogueTimeout) { clearTimeout(this._epilogueTimeout); this._epilogueTimeout = null; }
+    this.epilogueTimer = 0;
     this.state = 'MENU';
     this.nvgActive = false;
+    this.player.clearInputs();
     this.weapons.setFiring(false);
     this.weapons.setADS(false);
     this.weapons.setFlashlight(false);
@@ -349,13 +366,18 @@ export class Game {
       this.weapons.spawnSmokePuff(holePos, new THREE.Vector3(0, 0.3, 1.2), 0x8f7a62, 0.42, 0.7, 0.38);
     };
 
-    // ROE Psychological Tension: Unarmed Civilians, Act II Story Clue & Fake-Surrender Deceivers!
+    // ROE Psychological Tension: Connected Sarah & Miller narrative + Fake-Surrender Deceivers!
     this.enemyManager.onCivilianSpotted = (civ) => {
-      if (civ.floor === 2 && civ.room.includes('卧室') && !this.clue2Found) {
+      if (civ.floor === 1 && !this.sarahSpotted) {
+        this.sarahSpotted = true;
+        this.hud.pushTacticalNote('平民：房东莎拉（非战斗人员）', false);
+        this.audio.playMicCipher('CIVILIAN', civ.position);
+        this._radioComms('[·] 普莱斯', '那是房东莎拉，非战斗人员——去厨房找米勒留下的信号。', null);
+      } else if (civ.floor === 2 && civ.room.includes('卧室') && !this.clue2Found) {
         this.clue2Found = true;
-        this.hud.pushTacticalNote('获得情报：3F 夹室关押 MI5 线人!', true);
+        this.hud.pushTacticalNote('获得情报：米勒被锁在 3F 北侧夹室!', true);
         this.audio.playMicCipher('CONFIRM', civ.position);
-        this._radioComms('惊恐住户', '“求别开枪！他们把军情五处的线人押在三楼夹室，黑狼拿着起爆器！”', 'ALERT');
+        this._radioComms('莎拉的妹妹', '“米勒还活着！黑狼把他锁在三楼北面夹室，门后也有拌雷——求你们救他！”', 'ALERT');
       } else {
         this.hud.pushTacticalNote('平民！注意识别火力', false);
         this.audio.playMicCipher('CIVILIAN', civ.position);
@@ -377,8 +399,8 @@ export class Game {
       if (this.hostageRescued || this.hostageLost) return;
       this.hostageRescued = true;
       this.hostageStandoffTimer = -1;
-      this.hud.pushTacticalNote('MI5 线人安全获救！解密加速', true);
-      this._radioComms('MI5 线人', '“密钥是 NIGHTFALL——黑狼在天台等你们！”', 'CONFIRM');
+      this.hud.pushTacticalNote('MI5 线人米勒安全获救！', true);
+      this._radioComms('米勒（MI5）', '“谢谢……加密口令是 NIGHTFALL。黑狼在天台。”', 'CONFIRM');
     };
   }
 
@@ -460,6 +482,11 @@ export class Game {
     this.iedExploded = false;
     this.clue1Found = false;
     this.clue2Found = false;
+    this.sarahSpotted = false;
+    this.entryApproach = null;
+    this._missionSessionId++;
+    if (this._epilogueTimeout) { clearTimeout(this._epilogueTimeout); this._epilogueTimeout = null; }
+    this.epilogueTimer = 0;
     this.hostageStandoffTimer = -1;
     this.hostageRescued = false;
     this.hostageLost = false;
@@ -510,11 +537,43 @@ export class Game {
     this._requestLock();
   }
 
+  _startEpilogue(isVictory, failReason = null) {
+    if (this.state === 'EPILOGUE' || this.state === 'GAMEOVER') return;
+    if (!isVictory) {
+      this._finishMatch(false, failReason);
+      return;
+    }
+    this.state = 'EPILOGUE';
+    this._pendingVictory = true;
+    this.epilogueTimer = 6.5;
+    document.body.classList.remove('in-game');
+    this.nvgActive = false;
+    this.player.clearInputs();
+    this.weapons.setFiring(false);
+    this.weapons.setADS(false);
+    this.weapons.irLaserDot.visible = false;
+    this.audio.setTimeScale(1.0);
+    this.elVisorRainCanvas.classList.add('hidden');
+    this._exitLock();
+
+    const line = this.hostageRescued && this.civilianCasualties === 0
+      ? '普莱斯：“米勒出来了，莎拉一家也没事。走吧，让雨把今晚洗干净。”'
+      : this.hostageLost
+      ? '普莱斯：“情报拿到了……但米勒没能走出来。记住他的名字。”'
+      : '普莱斯：“屋子清干净了。撤离，天亮前伦敦会恢复如常。”';
+    this.hud.showScreen('EPILOGUE');
+    this.hud.showEpilogue(line, true);
+  }
+
   _finishMatch(isVictory, failReason = null) {
+    if (this._epilogueTimeout) { clearTimeout(this._epilogueTimeout); this._epilogueTimeout = null; }
+    this.epilogueTimer = 0;
+    this.hud.showEpilogue('', false);
     this.state = 'GAMEOVER';
     document.body.classList.remove('in-game');
     this.nvgActive = false;
     this.intelDecryptTimer = 0;
+    this.player.clearInputs();
     this.weapons.setFiring(false);
     this.weapons.setADS(false);
     this.weapons.irLaserDot.visible = false;
@@ -526,44 +585,52 @@ export class Game {
     const elapsedSec = (performance.now() - this.missionStartMs) / 1000;
     const acc = this.shotsFired > 0 ? Math.round((this.shotsHit / this.shotsFired) * 100) : 0;
     const hs = this.kills > 0 ? Math.round((this.headshots / this.kills) * 100) : 0;
+    const resolved = this.kills + this.surrendersCount;
 
     const iedDisarmed = !!this.safehouse.iedBomb?.disarmed;
     let grade = 'B';
-    let title = '净屋行动完成';
+    let title = '任务完成 · 留下遗憾';
     let narrative = '';
+    // People-first rating: values Miller's rescue, civilian safety & preserved evidence over headshots!
     if (isVictory) {
-      if (this.safehouse.powerCut && this.hostageRescued && iedDisarmed && this.civilianCasualties === 0) {
+      if (this.hostageRescued && this.civilianCasualties === 0 && iedDisarmed && this.clue1Found) {
         grade = 'S+';
-        title = '完美净屋 · 幽灵传说';
-        narrative = '整栋安全屋在黑暗中被悄无声息肃清。MI5 线人安然无恙，2F 炸弹成功解除，黑狼的伦敦联络网一夜瓦解——这就是 141 特遣队的教科书行动。';
-      } else if (this.hostageLost || this.iedExploded) {
-        grade = this.civilianCasualties > 0 ? 'B' : 'A-';
-        title = '惨胜 · 线人牺牲';
-        narrative = '情报最终到手，黑狼已被击毙，但行动过程中的迟疑付出了沉重代价。泰晤士河的雨没有冲刷掉这份档案上的红字。';
-      } else if ((hs >= 25 || this.wallbangKills >= 1 || this.safehouse.powerCut) && this.civilianCasualties === 0) {
+        title = '完美净屋 · 无人遗漏';
+        narrative = '线人米勒安然获救，莎拉姐妹零伤亡，证据与 IED 全部保全。卡姆登 27 号今夜无人被遗弃——这才是净屋行动的意义。';
+      } else if (this.civilianCasualties === 0 && !this.hostageLost && !this.iedExploded) {
         grade = 'S';
-        title = '干净清剿 // CLEAN HOUSE';
-        narrative = '高效、克制、零平民误伤。伦敦总署在 04:00 前封存了全部证据，只留下雨巷里渐渐冷却的弹壳。';
+        title = '干净清剿 · 守住底线';
+        narrative = '克制、清醒、守住了非战斗人员的安全底线。伦敦总署在 04:00 前接手了全部档案。';
+      } else if (this.hostageLost || this.civilianCasualties > 0) {
+        grade = 'B';
+        title = '惨胜 · 代价沉重';
+        narrative = '情报最终到手，黑狼已被击毙，但行动中的迟疑或失误让无辜者付出了代价。泰晤士河的雨冲不掉这份档案里的红字。';
       } else {
         grade = 'A';
-        title = '净屋行动完成';
-        narrative = '目标建筑已彻底控制，黑狼与加密终端尽数落网。但下一次，试着更果断地利用黑暗与线人情报。';
+        title = '任务完成 · 留下遗憾';
+        narrative = '目标建筑已彻底控制，黑狼与终端落网。下一次，试着先查清线索再扣动扳机。';
       }
     } else if (failReason === 'ROE') {
       grade = 'F';
       title = '交战违规 · 停职审查';
-      narrative = '平民伤亡触及最高红线。141 特遣队被迫紧急终止行动，卡姆登 #27 成为一次惨痛的教训。';
+      narrative = '平民伤亡触及最高红线。141 特遣队被迫紧急终止行动，卡姆登 27 号成为一次惨痛教训。';
     } else {
-      grade = this.kills >= 8 ? 'B' : 'C';
+      grade = resolved >= 8 ? 'B' : 'C';
       title = '特遣干员阵亡 // KIA';
-      narrative = '你在雨夜的狭长走廊中倒下，无线电频道里只剩下普莱斯压低嗓音的呼叫。重新整队，再次突入。';
+      narrative = '你在雨夜的狭长走廊中倒下，无线电里只剩下普莱斯压低嗓音的呼叫。重新整队，再次突入。';
     }
 
+    const approachLabel =
+      this.entryApproach === 'BLACKOUT'
+        ? '✓ 断电潜入'
+        : this.entryApproach === 'CELLAR'
+        ? '✓ 地窖绕后'
+        : '◇ 正面强攻';
     const badges = [
-      { label: this.safehouse.powerCut ? '✓ 断电潜行' : '× 正面强攻', status: this.safehouse.powerCut ? 'ok' : '' },
-      { label: iedDisarmed ? '✓ 拆弹成功' : this.iedExploded ? '× 炸弹引爆' : '◇ 未拆 IED', status: iedDisarmed ? 'ok' : this.iedExploded ? 'bad' : '' },
-      { label: this.hostageRescued ? '✓ 线人获救' : this.hostageLost ? '× 线人牺牲' : '◇ 线人未知', status: this.hostageRescued ? 'ok' : this.hostageLost ? 'bad' : '' },
-      { label: this.civilianCasualties === 0 ? '✓ 零平民误伤' : `× 误伤×${this.civilianCasualties}`, status: this.civilianCasualties === 0 ? 'ok' : 'bad' },
+      { label: approachLabel, status: this.entryApproach === 'BLACKOUT' || this.entryApproach === 'CELLAR' ? 'ok' : '' },
+      { label: iedDisarmed ? '✓ 证据与拆弹保全' : this.iedExploded ? '× 工坊炸弹引爆' : '◇ 未拆 IED', status: iedDisarmed ? 'ok' : this.iedExploded ? 'bad' : '' },
+      { label: this.hostageRescued ? '✓ 米勒获救' : this.hostageLost ? '× 米勒牺牲' : '◇ 米勒状态未知', status: this.hostageRescued ? 'ok' : this.hostageLost ? 'bad' : '' },
+      { label: this.civilianCasualties === 0 ? '✓ 莎拉一家安全' : `× 平民伤亡×${this.civilianCasualties}`, status: this.civilianCasualties === 0 ? 'ok' : 'bad' },
     ];
 
     const roeText = this.civilianCasualties === 0 ? '零误伤' : `误伤平民×${this.civilianCasualties}`;
@@ -582,7 +649,7 @@ export class Game {
       narrative,
       badges,
       elapsedSec,
-      kills: this.kills,
+      kills: resolved,
       totalHostiles: this.safehouse.cqbEnemySpawns.length,
       hsRate: hs,
       accRate: acc,
@@ -597,6 +664,7 @@ export class Game {
 
     if (type === 'BREAKER') {
       if (this.safehouse.cutMainPower()) {
+        if (!this.entryApproach) this.entryApproach = 'BLACKOUT';
         this.audio.playPowerCut();
         this.viewmodel.triggerBreakerPull();
         this.player.suppressRightLean(0.30);
@@ -628,7 +696,7 @@ export class Game {
         obj.screenMat.emissiveIntensity = 0.6;
         this.audio.playIntelDownloadTick(0.8);
         this.hud.pushTacticalNote('获得情报：2F 工坊门框设有拌雷', true);
-        this._radioComms('[·] 幽灵', '截获便条：二楼电台门框装有拌雷，引爆器已转移至三楼阁楼！', 'CONFIRM');
+        this._radioComms('米勒（草稿）', '“二楼电台门后装了拌雷，听到楼下交火就会引爆工坊证据。我被押去三楼夹室了。”', 'CONFIRM');
       }
     } else if (type === 'IED_BOMB') {
       this.player.suppressRightLean(0.30);
@@ -716,6 +784,24 @@ export class Game {
       this.cinematics.skip();
     });
 
+    const epilogueEl = document.getElementById('epilogue-overlay');
+    if (epilogueEl) {
+      epilogueEl.addEventListener('click', () => {
+        if (this.state === 'EPILOGUE') this._finishMatch(this._pendingVictory);
+      });
+    }
+
+    // Clear stuck inputs on tab blur / visibility hide
+    const clearHeldInputs = () => {
+      this.player.clearInputs();
+      this.weapons.setFiring(false);
+      this.weapons.setADS(false);
+    };
+    window.addEventListener('blur', clearHeldInputs);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearHeldInputs();
+    });
+
     window.addEventListener('mousedown', (e) => {
       if (this.state === 'MENU' && this.lobbyTab === 'GUNSMITH' && e.target === this.gameRenderer.renderer.domElement) {
         this.isDraggingGunsmith = true;
@@ -772,6 +858,12 @@ export class Game {
     });
 
     window.addEventListener('keydown', (e) => {
+      if (this.state === 'EPILOGUE') {
+        if (e.code === 'Space' || e.code === 'Escape' || e.code === 'Enter') {
+          this._finishMatch(this._pendingVictory);
+        }
+        return;
+      }
       if (this.state === 'INTRO_CG') {
         if (e.code === 'Space' || e.code === 'Escape' || e.code === 'Enter') {
           this.audio.init();
@@ -982,6 +1074,13 @@ export class Game {
       this.player.invertY = e.target.checked;
     });
 
+    const optReduce = document.getElementById('opt-reduce-motion');
+    if (optReduce) {
+      optReduce.addEventListener('change', (e) => {
+        this.player.reduceMotion = e.target.checked;
+      });
+    }
+
     const presetBtns = document.querySelectorAll('.preset-btn');
     presetBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -995,6 +1094,7 @@ export class Game {
   pauseGame(fromMenu = false) {
     this.pauseFromMenu = fromMenu;
     this.state = 'PAUSED';
+    this.player.clearInputs();
     this.weapons.setFiring(false);
     this.weapons.setADS(false);
     document.getElementById('btn-resume').textContent = fromMenu ? '保存并返回' : '继续行动 // RESUME';
@@ -1026,17 +1126,21 @@ export class Game {
 
   _loop(now) {
     requestAnimationFrame(this._loop);
-    // Background-tab auto-pause: 0% GPU/CPU usage when tab is hidden!
+    // Background-tab auto-pause: 0% GPU/CPU usage & never dump elapsed time into timers/physics!
     if (document.hidden) {
       this.lastFrameTime = now;
       return;
     }
-    const realDt = Math.min(0.05, (now - this.lastFrameTime) / 1000);
+    const rawElapsed = Math.max(0.0001, (now - this.lastFrameTime) / 1000);
     this.lastFrameTime = now;
+    const isSpike = rawElapsed > 0.5;
+    const realDt = isSpike ? 0.016 : Math.min(0.05, rawElapsed);
+    const eventDt = isSpike ? 0 : Math.min(0.25, rawElapsed);
+    const perfDt = isSpike ? 0 : rawElapsed;
     const timeSec = now * 0.001;
     if (this.hud && this.hud.updateFps) this.hud.updateFps(this.gameRenderer.fps, this.gameRenderer.drsScale);
 
-    // 1. REAL-TIME IN-ENGINE ONE-TAKE OPENING CG (zero fake JPGs!)
+    // 1. RESTRAINED REAL-TIME IN-ENGINE COLD OPEN (zero fake JPGs!)
     if (this.state === 'INTRO_CG') {
       this.audio.setIndoorState(false);
       this.audio.updateListener(this.gameRenderer.camera);
@@ -1044,7 +1148,27 @@ export class Game {
       this.cinemaAtmo.update(realDt, timeSec);
       this.safehouse.update(realDt, timeSec, null, null, null, this.gameRenderer.quality, this.gameRenderer.allowReflector);
       this.squadmates.updateLobbyIdle(realDt, timeSec);
-      this.gameRenderer.render(false, realDt, timeSec, false, false);
+      this.gameRenderer.render(false, realDt, timeSec, false, false, 0, perfDt);
+      return;
+    }
+
+    // 1b. SKIPPABLE 6.5s CINEMATIC EPILOGUE BEAT (rainy Camden #27 aftermath)
+    if (this.state === 'EPILOGUE') {
+      this.epilogueTimer -= eventDt;
+      this.gameRenderer.setIndoorAtmosphere(false, realDt);
+      this.gameRenderer.setFOV(52);
+      this.gameRenderer.camera.position.set(
+        2.1 + Math.sin(timeSec * 0.16) * 0.25,
+        1.78,
+        8.9 + Math.cos(timeSec * 0.12) * 0.18
+      );
+      this.gameRenderer.camera.lookAt(0, 1.95, 4.0);
+      this.safehouse.update(realDt, timeSec, null, null, null, this.gameRenderer.quality, this.gameRenderer.allowReflector);
+      this.squadmates.updateLobbyIdle(realDt, timeSec);
+      this.gameRenderer.render(false, realDt, timeSec, false, false, 0, perfDt);
+      if (this.epilogueTimer <= 0) {
+        this._finishMatch(this._pendingVictory);
+      }
       return;
     }
 
@@ -1055,7 +1179,7 @@ export class Game {
         this.gameRenderer.camera.position.set(0.0, 30.18, 2.75);
         this.gameRenderer.camera.lookAt(0, 29.98, 0);
         this.lobbyScene.update(realDt, timeSec);
-        this.gameRenderer.render(false, realDt, timeSec, false, false);
+        this.gameRenderer.render(false, realDt, timeSec, false, false, 0, perfDt);
       } else {
         // Render LIVE rainy 3D Camden alley shifted right so left command stack sits in clean negative space!
         this.gameRenderer.setIndoorAtmosphere(false, realDt);
@@ -1069,13 +1193,13 @@ export class Game {
         this.gameRenderer.camera.lookAt(-1.45, 1.85, 3.85);
         this.safehouse.update(realDt, timeSec, null, null, null, this.gameRenderer.quality, this.gameRenderer.allowReflector);
         this.squadmates.updateLobbyIdle(realDt, timeSec);
-        this.gameRenderer.render(false, realDt, timeSec, false, false);
+        this.gameRenderer.render(false, realDt, timeSec, false, false, 0, perfDt);
       }
       return;
     }
 
     if (this.state === 'PAUSED') {
-      this.gameRenderer.render(!this.pauseFromMenu, realDt, timeSec, false, this.nvgActive);
+      this.gameRenderer.render(!this.pauseFromMenu, realDt, timeSec, false, this.nvgActive, 0, perfDt);
       return;
     }
 
@@ -1167,53 +1291,69 @@ export class Game {
       }
     );
 
-    // 3F Encrypted Intel Decryption Sequence!
-    let intelDecryptFrac = 0;
+    // 3F Encrypted Intel Decryption Sequence (explicit task, honest eventDt, session-guarded epilogue!)
+    let activeTask = null;
     if (this.intelDecryptTimer > 0) {
-      this.intelDecryptTimer -= realDt;
+      this.intelDecryptTimer -= eventDt;
       const tot = this._intelDecryptTotal || 2.4;
-      intelDecryptFrac = 1 - Math.max(0, this.intelDecryptTimer) / tot;
+      const frac = 1 - Math.max(0, this.intelDecryptTimer) / tot;
+      activeTask = { id: 'INTEL_DECRYPT', label: '正在破解加密情报 // DECRYPTING INTEL', progress: frac };
       if (this.safehouse.intelTerminal?.screenMat) {
-        const colHex = intelDecryptFrac > 0.72 ? 0x38ff8c : 0xffaa2b;
+        const colHex = frac > 0.72 ? 0x38ff8c : 0xffaa2b;
         this.safehouse.intelTerminal.screenMat.color.setHex(colHex);
         this.safehouse.intelTerminal.screenMat.emissive.setHex(colHex);
         if (this.safehouse.intelTerminal.ringMat) this.safehouse.intelTerminal.ringMat.color.setHex(colHex);
       }
-      this.intelDecryptTick -= realDt;
+      this.intelDecryptTick -= eventDt;
       if (this.intelDecryptTick <= 0) {
         this.intelDecryptTick = 0.22;
-        this.audio.playIntelDownloadTick(intelDecryptFrac);
+        this.audio.playIntelDownloadTick(frac);
       }
       if (this.intelDecryptTimer <= 0) {
         this.safehouse.intelSecured = true;
         this.audio.playKillstreak(5);
-        this.hud.showBanner('情报截获', 'OPERATION CLEAN HOUSE ACCOMPLISHED', 2.2);
-        this._radioComms('[·] 普莱斯', '单响。情报到手，撤离。', 'CONFIRM');
-        setTimeout(() => this._finishMatch(true), 1200);
+        this.hud.showBanner('情报截获', 'OPERATION CLEAN HOUSE ACCOMPLISHED', 1.4);
+        this._radioComms('[·] 普莱斯', '单响。情报到手，准备撤离。', 'CONFIRM');
+        const sid = this._missionSessionId;
+        if (this._epilogueTimeout) clearTimeout(this._epilogueTimeout);
+        this._epilogueTimeout = setTimeout(() => {
+          if (sid === this._missionSessionId) this._startEpilogue(true);
+        }, 1100);
       }
+    }
+
+    // Track Cellar Stealth Entry (Route B)
+    if (!this.entryApproach && this.player.position.y < -1.5) {
+      this.entryApproach = 'CELLAR';
+      this._radioComms('[·] 普莱斯', '走地窖绕开前厅的房东莎拉——尽量保持静默。', 'CONFIRM');
     }
 
     // Auto-sync 1F breach push even if player blasts open the front door with R870 buckshot!
     if (!this.frontEntryBreached && (this.safehouse.frontDoor || this.safehouse.doors[0])?.state === 'OPEN') {
       this.frontEntryBreached = true;
+      if (!this.entryApproach) {
+        this.entryApproach = 'ASSAULT';
+        this._radioComms('[···] 普莱斯', '正面破门惊动了二楼，压上去别给他们引爆证据的时间！', 'ALERT');
+      } else {
+        this._radioComms('[··] 普莱斯', '双响。切角，清一层。', 'MOVE');
+      }
       this.squadmates.triggerBreachPush('1F');
-      this._radioComms('[··] 普莱斯', '双响。切角，清一层。', 'MOVE');
     }
 
-    // 2F Workshop IED Disarm + 60s Countdown Tension!
-    if (
-      this.player.position.y > 2.2 &&
-      this.player.position.y < 5.5 &&
-      !this.safehouse.iedBomb?.disarmed &&
-      !this.iedExploded &&
-      this.iedCountdownTimer < 0
-    ) {
+    // 2F Workshop IED Disarm + Branch-Reactive 60s Countdown!
+    const onFloor2 = this.player.position.y > 2.2 && this.player.position.y < 5.5;
+    const inWorkshop2F = onFloor2 && this.player.position.x > 0.4 && this.player.position.z < -5.0;
+    const blackoutQuiet = this.entryApproach === 'BLACKOUT';
+    const shouldArmIed = blackoutQuiet
+      ? (inWorkshop2F || (onFloor2 && (timeSec - this.weapons.lastLoudShotTime) < 1.2))
+      : onFloor2;
+    if (shouldArmIed && !this.safehouse.iedBomb?.disarmed && !this.iedExploded && this.iedCountdownTimer < 0) {
       this.iedCountdownTimer = 60.0;
       this.hud.pushTacticalNote('⚠ 2F 工坊 IED 已激活：60秒内拆除!', true);
       this._radioComms('[···] 普莱斯', '三响。二楼 IED 起爆倒计时启动，快拆！', 'ALERT');
     }
     if (this.iedCountdownTimer > 0 && !this.safehouse.iedBomb?.disarmed && !this.iedExploded) {
-      this.iedCountdownTimer -= realDt;
+      this.iedCountdownTimer -= eventDt;
       this.hud.setIedCountdown(this.iedCountdownTimer);
       if (this.iedCountdownTimer <= 0) {
         this.iedExploded = true;
@@ -1229,10 +1369,10 @@ export class Game {
       this.hud.setIedCountdown(null);
     }
 
-    let iedDisarmFrac = 0;
     if (this.iedDisarmTimer > 0) {
-      this.iedDisarmTimer -= realDt;
-      iedDisarmFrac = 1 - Math.max(0, this.iedDisarmTimer) / 1.8;
+      this.iedDisarmTimer -= eventDt;
+      const frac = 1 - Math.max(0, this.iedDisarmTimer) / 1.8;
+      activeTask = { id: 'IED_DISARM', label: '正在拆除 2F IED 炸弹 // DISARMING IED', progress: frac };
       if (this.iedDisarmTimer <= 0 && this.safehouse.disarmIed()) {
         this.iedCountdownTimer = -1;
         this.hud.setIedCountdown(null);
@@ -1242,7 +1382,7 @@ export class Game {
       }
     }
 
-    // 3F Hostage Standoff 5.0-Second Dilemma!
+    // 3F Hostage Standoff Dilemma (7.0s if BLACKOUT stealth, 5.0s otherwise!)
     const annexDoor = this.safehouse.doors.find((d) => d.label && d.label.includes('人质夹室'));
     if (
       annexDoor &&
@@ -1254,13 +1394,13 @@ export class Game {
       const captor = this.enemyManager.enemies.find((e) => e.alive && e.isHostageTaker);
       const hostage = this.enemyManager.civilians.find((c) => c.alive && c.isHostage);
       if (captor && hostage) {
-        this.hostageStandoffTimer = 5.0;
-        this.hud.pushTacticalNote('⚠ 人质对峙：5秒内击倒劫持者!', true);
-        this._radioComms('[···] 劫持者', '退后！再动一步我就崩了军情五处的线人！', 'ALERT', captor.position);
+        this.hostageStandoffTimer = this.entryApproach === 'BLACKOUT' ? 7.0 : 5.0;
+        this.hud.pushTacticalNote(`⚠ 人质对峙：${this.hostageStandoffTimer.toFixed(0)}秒内击倒劫持者!`, true);
+        this._radioComms('[···] 劫持者', '退后！再动一步我就崩了军情五处的线人米勒！', 'ALERT', captor.position);
       }
     }
     if (this.hostageStandoffTimer > 0 && !this.hostageRescued && !this.hostageLost) {
-      this.hostageStandoffTimer -= realDt;
+      this.hostageStandoffTimer -= eventDt;
       const captor = this.enemyManager.enemies.find((e) => e.alive && e.isHostageTaker);
       const hostage = this.enemyManager.civilians.find((c) => c.alive && c.isHostage);
       if (!captor) {
@@ -1268,10 +1408,11 @@ export class Game {
       } else if (this.hostageStandoffTimer <= 0 && hostage) {
         this.hostageStandoffTimer = -1;
         this.hostageLost = true;
+        hostage.isHostage = false;
         hostage.takeDamage(999, new THREE.Vector3(0, 0, 1));
         this.audio.playEnemyShot(this.player.position.distanceTo(captor.position), false, captor.position);
-        this.hud.pushTacticalNote('× 人质牺牲！', true);
-        this._radioComms('[···] 普莱斯', '太迟了……线人没能撑住。', 'ALERT');
+        this.hud.pushTacticalNote('× 米勒牺牲！', true);
+        this._radioComms('[···] 普莱斯', '太迟了……米勒没能撑住。', 'ALERT');
       }
     }
 
@@ -1312,8 +1453,12 @@ export class Game {
       this._radioComms('[·] 加兹', '单响。二层净空，东楼梯上顶楼。', 'CONFIRM');
     }
 
-    // Contextual Interactive Prompt (Breaker / Tripwire / IED / Doors / C4 Breach / Intel)
-    this.currentInteract = this.safehouse.getNearestInteractable(this.player.position, this.player.getEyePosition());
+    // Contextual Interactive Prompt (LOS-checked & forward-biased!)
+    this.currentInteract = this.safehouse.getNearestInteractable(
+      this.player.position,
+      this.player.getEyePosition(),
+      this.player.getForward(this._tmpFwd)
+    );
     if (this.currentInteract && this.intelDecryptTimer <= 0 && this.iedDisarmTimer <= 0) {
       if (this.currentInteract.type === 'BREAKER') {
         this.hud.setInteractPrompt('[E] 切断总电源（Going Dark）');
@@ -1368,11 +1513,11 @@ export class Game {
       nvgActive: this.nvgActive,
       isReloading: this.weapons.isReloading,
       reloadFrac: weaponHudInfo.reloadFrac,
-      intelDecryptFrac: Math.max(intelDecryptFrac, iedDisarmFrac),
+      activeTask,
       isADS: this.weapons.isADS && !this.weapons.isReloading && !this.viewmodel.isBusyAction,
       crosshairSpread: weaponHudInfo.crosshairSpread,
     });
 
-    this.gameRenderer.render(true, realDt, timeSec, inSlowMo, this.nvgActive, this.viewmodel.adsProgress);
+    this.gameRenderer.render(true, realDt, timeSec, inSlowMo, this.nvgActive, this.viewmodel.adsProgress, perfDt);
   }
 }

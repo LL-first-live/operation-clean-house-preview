@@ -489,6 +489,7 @@ export class SquadmateManager {
       signalTimer: 0,
       signalDuration: 0,
       idleSignalTimer: 3.2 + (spec.boonie ? 0 : 2.6),
+      floorStuckTimer: 0,
     };
   }
 
@@ -650,12 +651,48 @@ export class SquadmateManager {
         target.z += pRightZ * sideSign * 0.95;
       }
 
-      if (Math.abs(m.position.y - playerFloorY) > 1.8) {
-        m.position.set(
-          THREE.MathUtils.clamp(player.position.x + (idx === 0 ? -1.15 : 1.15), -6.4, 6.4),
-          playerFloorY,
-          THREE.MathUtils.clamp(player.position.z + 1.3, -8.8, 3.2)
-        );
+      // Smooth Staircase Navigation across floors (ZERO visible instant teleportation!)
+      const mateFloor = m.position.y < -1.2 ? 0 : m.position.y > 5.5 ? 3 : m.position.y > 2.2 ? 2 : 1;
+      const pFloor = playerFloorY < -1.2 ? 0 : playerFloorY > 5.5 ? 3 : playerFloorY > 2.2 ? 2 : 1;
+      if (Math.abs(m.position.y - playerFloorY) > 1.4 && mateFloor !== pFloor) {
+        m.floorStuckTimer = (m.floorStuckTimer || 0) + dt;
+        const goingUp = pFloor > mateFloor;
+        if (mateFloor === 0 && goingUp) {
+          target = m.position.z < -9.2 ? new THREE.Vector3(-7.05, -3.20, -10.8) : new THREE.Vector3(-7.05, 0.0, -6.4);
+          if (Math.hypot(m.position.x + 7.05, m.position.z + 10.8) < 1.2) target = new THREE.Vector3(-7.05, 0.0, -6.4);
+        } else if (mateFloor === 1 && !goingUp) {
+          target = m.position.z > -7.2 ? new THREE.Vector3(-7.05, 0.0, -6.5) : new THREE.Vector3(-7.05, -3.20, -11.4);
+          if (Math.hypot(m.position.x + 7.05, m.position.z + 6.5) < 1.2) target = new THREE.Vector3(-7.05, -3.20, -11.4);
+        } else if (mateFloor === 1 && goingUp) {
+          target = m.position.z > 2.0 ? new THREE.Vector3(-7.05, 0.0, 2.5) : new THREE.Vector3(-7.05, 3.45, -2.9);
+          if (Math.hypot(m.position.x + 7.05, m.position.z - 2.5) < 1.3) target = new THREE.Vector3(-7.05, 3.45, -2.9);
+        } else if (mateFloor === 2 && !goingUp) {
+          target = m.position.z < -2.1 ? new THREE.Vector3(-7.05, 3.45, -2.8) : new THREE.Vector3(-7.05, 0.0, 2.6);
+          if (Math.hypot(m.position.x + 7.05, m.position.z + 2.8) < 1.3) target = new THREE.Vector3(-7.05, 0.0, 2.6);
+        } else if (mateFloor === 2 && goingUp) {
+          target = m.position.z < -2.0 ? new THREE.Vector3(7.05, 3.45, -2.7) : new THREE.Vector3(7.05, 6.90, 2.6);
+          if (Math.hypot(m.position.x - 7.05, m.position.z + 2.7) < 1.3) target = new THREE.Vector3(7.05, 6.90, 2.6);
+        } else if (mateFloor === 3 && !goingUp) {
+          target = m.position.z > 2.0 ? new THREE.Vector3(7.05, 6.90, 2.5) : new THREE.Vector3(7.05, 3.45, -2.9);
+          if (Math.hypot(m.position.x - 7.05, m.position.z - 2.5) < 1.3) target = new THREE.Vector3(7.05, 3.45, -2.9);
+        }
+        // Discreet off-camera catch-up ONLY if truly stuck > 4.5s AND strictly behind player view!
+        if (m.floorStuckTimer > 4.5) {
+          const pFwdX = -Math.sin(player.yaw);
+          const pFwdZ = -Math.cos(player.yaw);
+          const candX = THREE.MathUtils.clamp(player.position.x - pFwdX * 3.4 + (idx === 0 ? -0.9 : 0.9), -6.4, 6.4);
+          const candZ = THREE.MathUtils.clamp(player.position.z - pFwdZ * 3.4, -10.5, 3.2);
+          const dX = candX - player.position.x;
+          const dZ = candZ - player.position.z;
+          const dLen = Math.hypot(dX, dZ);
+          const dot = dLen > 0.1 ? (dX * pFwdX + dZ * pFwdZ) / dLen : 1;
+          if (dot < -0.35 && dLen > 3.0) {
+            m.position.set(candX, playerFloorY, candZ);
+            m.floorStuckTimer = 0;
+          }
+        }
+      } else {
+        m.floorStuckTimer = 0;
       }
 
       const toTarget = new THREE.Vector3(target.x - m.position.x, 0, target.z - m.position.z);

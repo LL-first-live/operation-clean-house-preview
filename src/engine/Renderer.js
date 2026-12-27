@@ -199,8 +199,12 @@ export class GameRenderer {
     this.renderer.autoClear = false;
     container.appendChild(this.renderer.domElement);
 
-    // Auto-Adaptive Dynamic Resolution Scaler (DRS) & Live FPS Telemetry
+    // Auto-Adaptive Dynamic Resolution Scaler (DRS) & Honest Raw-Time Frame Telemetry
     this.fps = 60;
+    this.rawFrameMs = 16.7;
+    this.p95FrameMs = 16.7;
+    this._frameMsRing = [];
+    this._over50msCount = 0;
     this._frameAccum = 0;
     this._frameCount = 0;
     this._lowFpsStreak = 0;
@@ -351,8 +355,17 @@ export class GameRenderer {
   }
 
   getPerfStats() {
+    const rt = this.composer?.renderTarget1;
+    const dom = this.renderer?.domElement;
     return {
       fps: this.fps,
+      rawFrameMs: Number(this.rawFrameMs.toFixed(1)),
+      p95FrameMs: Number(this.p95FrameMs.toFixed(1)),
+      over50msFrames: this._over50msCount,
+      canvasW: dom ? dom.width : 0,
+      canvasH: dom ? dom.height : 0,
+      composerW: rt ? rt.width : 0,
+      composerH: rt ? rt.height : 0,
       drawCalls: this.renderer.info.render.calls,
       triangles: this.renderer.info.render.triangles,
       pixelRatio: Number(this.renderer.getPixelRatio().toFixed(2)),
@@ -413,13 +426,19 @@ export class GameRenderer {
     const pr = Math.max(0.6, this._basePixelRatio() * this.drsScale);
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h);
+    // Critical r174 fix: EffectComposer caches its own _pixelRatio; sync it BEFORE setSize so renderTarget1/2 actually resize!
+    if (typeof this.composer.setPixelRatio === 'function') {
+      this.composer.setPixelRatio(pr);
+    }
     this.composer.setSize(w, h);
-    this.bloomPass.setSize(Math.max(128, Math.floor(w * 0.5)), Math.max(128, Math.floor(h * 0.5)));
+    const cw = Math.max(1, Math.floor(w * pr));
+    const ch = Math.max(1, Math.floor(h * pr));
+    this.bloomPass.setSize(Math.max(128, Math.floor(cw * 0.5)), Math.max(128, Math.floor(ch * 0.5)));
     if (this.gtaoPass) {
-      this.gtaoPass.setSize(Math.max(256, Math.floor(w * 0.5)), Math.max(256, Math.floor(h * 0.5)));
+      this.gtaoPass.setSize(Math.max(256, Math.floor(cw * 0.5)), Math.max(256, Math.floor(ch * 0.5)));
     }
     if (this.filmicPass?.uniforms?.uTexel) {
-      this.filmicPass.uniforms.uTexel.value.set(1 / Math.max(1, w), 1 / Math.max(1, h));
+      this.filmicPass.uniforms.uTexel.value.set(1 / cw, 1 / ch);
     }
   }
 
@@ -521,37 +540,48 @@ export class GameRenderer {
     this.camera.updateProjectionMatrix();
   }
 
-  render(showWeapon = true, dt = 0.016, timeSec = 0, bulletTime = false, nvgActive = false, adsAmount = 0) {
-    // Rolling 0.5s FPS monitor + Auto-Adaptive Dynamic Resolution Scaler (locks toward 60 FPS!)
-    if (this._drsWarmup > 0) {
-      this._drsWarmup -= Math.max(0.001, dt);
-    }
-    this._frameAccum += Math.max(0.001, dt);
-    this._frameCount++;
-    if (this._frameAccum >= 0.5) {
-      this.fps = Math.min(240, Math.round(this._frameCount / this._frameAccum));
-      this._frameAccum = 0;
-      this._frameCount = 0;
+  render(showWeapon = true, dt = 0.016, timeSec = 0, bulletTime = false, nvgActive = false, adsAmount = 0, rawDt = dt) {
+    // Honest rolling 0.5s FPS monitor using UNCLAMPED wall-clock rawDt (ignores tab-resume freezes > 0.5s!)
+    const validRaw = rawDt > 0 && rawDt < 0.5;
+    if (validRaw) {
+      const ms = rawDt * 1000;
+      this.rawFrameMs = ms;
+      if (ms > 50) this._over50msCount++;
+      this._frameMsRing.push(ms);
+      if (this._frameMsRing.length > 60) this._frameMsRing.shift();
 
       if (this._drsWarmup > 0) {
-        this._lowFpsStreak = 0;
-      } else if (this.fps < 50) {
-        this._lowFpsStreak++;
-        this._highFpsStreak = 0;
-        if (this._lowFpsStreak >= 3 && this._drsStage < 3) {
+        this._drsWarmup -= rawDt;
+      }
+      this._frameAccum += rawDt;
+      this._frameCount++;
+      if (this._frameAccum >= 0.5) {
+        this.fps = Math.min(240, Math.round(this._frameCount / this._frameAccum));
+        const sorted = [...this._frameMsRing].sort((a, b) => a - b);
+        this.p95FrameMs = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] || ms;
+        this._frameAccum = 0;
+        this._frameCount = 0;
+
+        if (this._drsWarmup > 0) {
           this._lowFpsStreak = 0;
-          this._applyDrsStage(this._drsStage + 1);
-        }
-      } else if (this.fps >= 57) {
-        this._highFpsStreak++;
-        this._lowFpsStreak = 0;
-        if (this._highFpsStreak >= 2 && this._drsStage > 0) {
+        } else if (this.fps < 50) {
+          this._lowFpsStreak++;
           this._highFpsStreak = 0;
-          this._applyDrsStage(this._drsStage - 1);
+          if (this._lowFpsStreak >= 3 && this._drsStage < 3) {
+            this._lowFpsStreak = 0;
+            this._applyDrsStage(this._drsStage + 1);
+          }
+        } else if (this.fps >= 57) {
+          this._highFpsStreak++;
+          this._lowFpsStreak = 0;
+          if (this._highFpsStreak >= 2 && this._drsStage > 0) {
+            this._highFpsStreak = 0;
+            this._applyDrsStage(this._drsStage - 1);
+          }
+        } else {
+          this._lowFpsStreak = 0;
+          this._highFpsStreak = 0;
         }
-      } else {
-        this._lowFpsStreak = 0;
-        this._highFpsStreak = 0;
       }
     }
 

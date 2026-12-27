@@ -52,6 +52,11 @@ export class SafehouseArena {
     this.auditTables = [];
     this.auditWallProps = [];
 
+    // Reusable raycaster for LOS-checked interactable prompts
+    this._interactRay = new THREE.Raycaster();
+    this._interactDir = new THREE.Vector3();
+    this._interactBlockers = [];
+
     // Fixed 6-PointLight Dynamic Pool
     this.virtualLights = [];
     this.lightPool = [];
@@ -284,10 +289,10 @@ export class SafehouseArena {
     this.matLimestone = new THREE.MeshStandardMaterial({
       map: t.limestone.map,
       normalMap: t.limestone.normalMap,
-      normalScale: new THREE.Vector2(1.2, 1.2),
+      normalScale: new THREE.Vector2(1.0, 1.0),
       roughnessMap: t.limestone.roughnessMap,
-      roughness: 0.86,
-      metalness: 0.08,
+      roughness: 0.90,
+      metalness: 0.06,
     });
     this.matWinLit = new THREE.MeshStandardMaterial({
       map: t.georgianWindowLit,
@@ -1068,10 +1073,10 @@ export class SafehouseArena {
     stem.position.y = 0.18;
     stem.userData.mergeStatic = true;
     const shadeMat = new THREE.MeshStandardMaterial({
-      color: 0xe6c89c,
+      color: 0xe2c294,
       emissive: 0xffa64d,
-      emissiveIntensity: 1.75,
-      roughness: 0.8,
+      emissiveIntensity: 1.12,
+      roughness: 0.85,
       side: THREE.DoubleSide,
     });
     const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.21, 0.24, 14, 1, true), shadeMat);
@@ -1079,14 +1084,14 @@ export class SafehouseArena {
     g.add(base, stem, shade);
     parent.add(g);
 
-    const vLight = this._registerVirtualLight(new THREE.Vector3(x, yBase + 0.36, z), 0xffb45e, 6.8, 9.5, 1.55, true);
+    const vLight = this._registerVirtualLight(new THREE.Vector3(x, yBase + 0.36, z), 0xffb45e, 5.8, 8.8, 1.55, true);
     const lightObj = {
       group: g,
       bulb: shade,
       bulbMat: shadeMat,
       light: vLight,
-      baseIntensity: 6.8,
-      baseEmissive: 1.75,
+      baseIntensity: 5.8,
+      baseEmissive: 1.12,
       alive: true,
       isTube: false,
       isInterior: true,
@@ -1409,7 +1414,11 @@ export class SafehouseArena {
     }
     this._addProp(zg, 0, 3.08, 4.38, 2.36, 0.20, 0.62, this.matLimestone); // Canopy bottom = y=2.98!
     this._addProp(zg, 0, 2.66, 4.20, 1.44, 0.42, 0.05, this.matWinLit);
-    this._addShootableLight(zg, 0, 2.98, 4.55, 0xffc67a, 11, 10, false, false, false); // Mounted flush under canopy!
+    const porchLamp = this._addShootableLight(zg, 0, 2.98, 4.55, 0xffc478, 7.2, 10, false, false, false); // Softened moody #27 portico lantern!
+    if (porchLamp) {
+      porchLamp.baseEmissive = 1.6;
+      porchLamp.bulbMat.emissiveIntensity = 1.6;
+    }
 
     const plaque = new THREE.Mesh(
       new THREE.BoxGeometry(0.32, 0.16, 0.03),
@@ -2325,40 +2334,75 @@ export class SafehouseArena {
     }
   }
 
-  getNearestInteractable(playerPos, playerEye) {
+  _hasInteractLOS(eyePos, targetPos, ignoreDoorMesh = null) {
+    this._interactDir.subVectors(targetPos, eyePos);
+    const dist = this._interactDir.length();
+    if (dist < 0.35) return true;
+    this._interactDir.divideScalar(dist);
+    this._interactRay.set(eyePos, this._interactDir);
+    this._interactRay.far = Math.max(0.1, dist - 0.24);
+    this._interactBlockers.length = 0;
+    const occ = this.occluderMeshes || this.worldMeshes;
+    for (let i = 0; i < occ.length; i++) this._interactBlockers.push(occ[i]);
+    if (this.doorMeshes) {
+      for (let i = 0; i < this.doorMeshes.length; i++) {
+        const dm = this.doorMeshes[i];
+        if (dm === ignoreDoorMesh) continue;
+        const st = dm.userData.door?.state;
+        if (st === 'CLOSED' || st === 'PLANTING') this._interactBlockers.push(dm);
+      }
+    }
+    return this._interactRay.intersectObjects(this._interactBlockers, false).length === 0;
+  }
+
+  getNearestInteractable(playerPos, playerEye, playerFwd = null) {
+    const candidates = [];
+    const consider = (type, obj, targetPos, maxDist, priority, ignoreDoorMesh = null) => {
+      const dist = playerEye.distanceTo(targetPos);
+      if (dist > maxDist) return;
+      if (!this._hasInteractLOS(playerEye, targetPos, ignoreDoorMesh)) return;
+      let aimDot = 1.0;
+      if (playerFwd) {
+        this._interactDir.subVectors(targetPos, playerEye).normalize();
+        aimDot = playerFwd.dot(this._interactDir);
+        if (aimDot < 0.10) return; // Never prompt items behind the player's back!
+      }
+      const score = dist - priority * 0.45 - aimDot * 0.55;
+      candidates.push({ type, obj, score });
+    };
+
     if (!this.powerCut) {
-      if (this.breakerBox && playerPos.z > 4.0 && playerEye.distanceTo(this.breakerBox.position) < 1.9 && playerPos.x < -0.9) {
-        return { type: 'BREAKER', obj: this.breakerBox };
+      if (this.breakerBox && playerPos.z > 4.0) {
+        consider('BREAKER', this.breakerBox, this.breakerBox.position, 2.0, 1.0);
       }
-      if (this.b1BreakerBox && playerPos.y < -1.5 && playerEye.distanceTo(this.b1BreakerBox.position) < 2.1) {
-        return { type: 'BREAKER', obj: this.b1BreakerBox };
+      if (this.b1BreakerBox && playerPos.y < -1.5) {
+        consider('BREAKER', this.b1BreakerBox, this.b1BreakerBox.position, 2.1, 1.0);
       }
     }
-    if (this.storyClue1F && !this.storyClue1F.found && playerEye.distanceTo(this.storyClue1F.position) < 2.2) {
-      return { type: 'CLUE_1F', obj: this.storyClue1F };
+    if (this.storyClue1F && !this.storyClue1F.found) {
+      consider('CLUE_1F', this.storyClue1F, this.storyClue1F.position, 2.3, 1.1);
     }
-    if (this.iedBomb && !this.iedBomb.disarmed && playerEye.distanceTo(this.iedBomb.position) < 2.35) {
-      return { type: 'IED_BOMB', obj: this.iedBomb };
+    if (this.iedBomb && !this.iedBomb.disarmed) {
+      consider('IED_BOMB', this.iedBomb, this.iedBomb.position, 2.45, 1.25);
     }
-    if (!this.intelSecured && this.intelTerminal && playerEye.distanceTo(this.intelTerminal.position) < 2.6) {
-      return { type: 'INTEL', obj: this.intelTerminal };
+    if (!this.intelSecured && this.intelTerminal) {
+      consider('INTEL', this.intelTerminal, this.intelTerminal.position, 2.65, 1.2);
     }
-    let best = null;
-    let bestD = 2.85;
     for (const d of this.doors) {
       if (d.state !== 'CLOSED' && d.state !== 'PEEKED') continue;
       if (Math.abs(d.center.y - playerEye.y) > 1.7) continue;
-      const dist = playerPos.distanceTo(new THREE.Vector3(d.center.x, playerPos.y, d.center.z));
-      if (dist < bestD) {
-        bestD = dist;
-        if (d.hasTripwire && !d.tripwireDisarmed && d.state === 'PEEKED') {
-          best = { type: 'DISARM_TRIPWIRE', obj: d };
-        } else {
-          best = { type: d.isBreachC4 ? 'BREACH_C4' : 'DOOR', obj: d };
-        }
+      const dist2D = playerPos.distanceTo(new THREE.Vector3(d.center.x, playerPos.y, d.center.z));
+      if (dist2D > 2.85) continue;
+      if (d.hasTripwire && !d.tripwireDisarmed && d.state === 'PEEKED') {
+        consider('DISARM_TRIPWIRE', d, d.center, 3.0, 1.35, d.mesh);
+      } else {
+        consider(d.isBreachC4 ? 'BREACH_C4' : 'DOOR', d, d.center, 3.0, 0.85, d.mesh);
       }
     }
-    return best;
+
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => a.score - b.score);
+    return { type: candidates[0].type, obj: candidates[0].obj };
   }
 
   getGroundHeight(x, z, feetY) {

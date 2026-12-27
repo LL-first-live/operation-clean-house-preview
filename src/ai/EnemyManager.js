@@ -542,10 +542,12 @@ export class EnemyManager {
           }
         }
 
-        // Release MI5 hostage cleanly as soon as captor is neutralized!
+        // Release MI5 hostage permanently as soon as captor is neutralized!
         if (e.isHostageTaker && e.hostageCiv && e.hostageCiv.alive && e.hostageCiv.isHostage) {
           e.hostageCiv.isHostage = false;
           e.hostageCiv.triggerCower(6.0);
+          e.hostageCiv = null;
+          e.isHostageTaker = false;
           if (this.onHostageSaved) this.onHostageSaved();
         }
 
@@ -599,16 +601,18 @@ export class EnemyManager {
       }
 
       // 3F Human-Shield Hostage Standoff: keep hostage positioned directly in front of captor until stunned/killed!
-      if (e.isHostageTaker && e.hostageCiv && e.hostageCiv.alive) {
+      if (e.isHostageTaker && e.hostageCiv && e.hostageCiv.alive && e.hostageCiv.isHostage) {
         if (e.stunTimer <= 0) {
           const sinR = Math.sin(e.root.rotation.y);
           const cosR = Math.cos(e.root.rotation.y);
           e.hostageCiv.position.set(e.position.x + sinR * 0.44, e.position.y, e.position.z + cosR * 0.44);
           e.hostageCiv.root.rotation.y = e.root.rotation.y;
           e.hostageCiv.state = 'HANDS_UP';
-        } else if (e.hostageCiv.isHostage) {
+        } else {
           e.hostageCiv.isHostage = false;
           e.hostageCiv.triggerCower(6.0);
+          e.hostageCiv = null;
+          e.isHostageTaker = false;
           if (this.onHostageSaved) this.onHostageSaved();
         }
       }
@@ -747,16 +751,17 @@ export class EnemyManager {
         e.animateStride(dt, 0, false, 0.35, 0);
         if (e.deceiveTimer <= 0) {
           e.deceiveState = 'DRAWING';
-          e.deceiveTimer = 0.36;
+          e.deceiveTimer = 0.58; // Fair, readable telegraph window before opening fire!
           if (this.onDeceiverSnapDraw) this.onDeceiverSnapDraw(e.position.clone());
         }
         continue;
       } else if (e.deceiveState === 'DRAWING') {
         e.deceiveTimer -= dt;
+        e.upperBody.rotation.y = Math.sin(e.deceiveTimer * 32) * 0.14; // Clear visual twitch telegraph
         e.animateStride(dt, 0, false, 0.1, 0);
         if (e.deceiveTimer <= 0) {
           e.deceiveState = 'HOSTILE';
-          e.fireTimer = 0.12;
+          e.fireTimer = 0.14;
           e.acquireTimer = 0;
         }
         continue;

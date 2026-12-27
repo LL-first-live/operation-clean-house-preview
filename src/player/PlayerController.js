@@ -70,6 +70,7 @@ export class PlayerController {
     this.recoilRollVel = 0;
     this.sensitivity = 1.0;
     this.invertY = false;
+    this.reduceMotion = false;
     this.baseFov = 82;
     this.currentFov = 82;
 
@@ -95,6 +96,15 @@ export class PlayerController {
   triggerBreachSlowMo(duration = 3.2) {
     this.breachSlowMoTimer = duration;
     this.audio.playBulletTimeToggle(true);
+  }
+
+  clearInputs() {
+    this.keys = {};
+    this.velocity.set(0, 0, 0);
+    this.isSprinting = false;
+    this.isSliding = false;
+    this.isCrouching = false;
+    this.dashTimer = 0;
   }
 
   reset(spawnPos) {
@@ -422,10 +432,11 @@ export class PlayerController {
       this.camera.updateProjectionMatrix();
     }
 
+    const motionScale = this.reduceMotion ? 0.25 : 1.0;
     this.shakeIntensity = Math.max(0, this.shakeIntensity - realDt * 2.6);
-    const bobAmp = this.grounded && !isADS && !this.isSliding ? Math.min(1, horizSpeed / 7) * 0.055 : 0;
-    const shakeX = (Math.random() - 0.5) * this.shakeIntensity * 0.14;
-    const shakeY = (Math.random() - 0.5) * this.shakeIntensity * 0.14;
+    const bobAmp = this.grounded && !isADS && !this.isSliding ? Math.min(1, horizSpeed / 7) * 0.055 * motionScale : 0;
+    const shakeX = (Math.random() - 0.5) * this.shakeIntensity * 0.14 * motionScale;
+    const shakeY = (Math.random() - 0.5) * this.shakeIntensity * 0.14 * motionScale;
 
     // Build lightweight occluder list once per frame for both lean camera wall-clamp & wall-proximity check
     const occluders = this.arena.occluderMeshes || this.arena.worldMeshes;
@@ -440,7 +451,7 @@ export class PlayerController {
     }
 
     // Anti-clip lateral camera shift for Q/E Tactical Lean (clamped cleanly before adjacent walls!)
-    const eyeY = this.position.y + this.currentEyeHeight + Math.sin(this.headbobPhase) * bobAmp - this.landCamDip + shakeY;
+    const eyeY = this.position.y + this.currentEyeHeight + Math.sin(this.headbobPhase) * bobAmp - this.landCamDip * motionScale + shakeY;
     let leanDist = this.leanAmount * 0.44;
     if (Math.abs(leanDist) > 0.02) {
       const sign = leanDist >= 0 ? 1 : -1;
@@ -466,15 +477,15 @@ export class PlayerController {
     this.recoilRollVel += (-this.recoilRoll * 95.0 - this.recoilRollVel * 14.0) * realDt;
     this.recoilRoll = THREE.MathUtils.clamp(this.recoilRoll + this.recoilRollVel * realDt, -0.065, 0.065);
 
-    const slideRoll = this.isSliding ? -0.095 : 0;
-    const leanRoll = -this.leanAmount * 0.175;
-    const strafeRoll = -strafe * 0.016 * (isADS ? 0.2 : 1.0);
+    const slideRoll = this.isSliding ? -0.095 * motionScale : 0;
+    const leanRoll = -this.leanAmount * 0.175 * (this.reduceMotion ? 0.55 : 1.0);
+    const strafeRoll = -strafe * 0.016 * (isADS ? 0.2 : 1.0) * motionScale;
     this.camera.rotation.order = 'YXZ';
     this.camera.rotation.y = this.yaw;
     this.camera.rotation.x = this.pitch;
     this.camera.rotation.z = THREE.MathUtils.lerp(
       this.camera.rotation.z,
-      slideRoll + leanRoll + strafeRoll + this.recoilRoll,
+      slideRoll + leanRoll + strafeRoll + this.recoilRoll * motionScale,
       Math.min(1, realDt * 18)
     );
 

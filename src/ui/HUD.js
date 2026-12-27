@@ -54,6 +54,8 @@ export class HUD {
     this.elObjWhisper = document.getElementById('obj-whisper');
     this.elObjWhisperText = document.getElementById('obj-whisper-text');
     this.elObjIedTimer = document.getElementById('obj-ied-timer');
+    this.elEpilogue = document.getElementById('epilogue-overlay');
+    this.elEpilogueLine = document.getElementById('epilogue-line');
     this.briefingOpen = false;
     this.elNvgOverlay = document.getElementById('nvg-overlay');
     this.elInteract = document.getElementById('interact-prompt');
@@ -162,11 +164,20 @@ export class HUD {
     this.elNvgOverlay.classList.toggle('hidden', !active);
   }
 
+  showEpilogue(line, visible = true) {
+    if (!this.elEpilogue) return;
+    this.elEpilogue.classList.toggle('hidden', !visible);
+    if (this.elEpilogueLine && line !== null) this.elEpilogueLine.textContent = line;
+  }
+
   showScreen(state) {
     this.elMenu.classList.toggle('hidden', state !== 'MENU');
     this.elPause.classList.toggle('hidden', state !== 'PAUSED');
     this.elGameOver.classList.toggle('hidden', state !== 'GAMEOVER');
     this.elHud.classList.toggle('hidden', state !== 'PLAYING');
+    if (state !== 'EPILOGUE' && this.elEpilogue) {
+      this.elEpilogue.classList.add('hidden');
+    }
     if (state !== 'PLAYING') {
       this.elNvgOverlay.classList.add('hidden');
     }
@@ -266,7 +277,7 @@ export class HUD {
     nvgActive,
     isReloading,
     reloadFrac,
-    intelDecryptFrac,
+    activeTask = null,
     isADS,
     crosshairSpread,
   }) {
@@ -309,19 +320,19 @@ export class HUD {
     this.elCrosshair.style.opacity = isADS ? '0' : '0.88';
     this.elCrosshair.style.setProperty('--gap', `${Math.round(5 + crosshairSpread * 22)}px`);
 
-    // Contextual Progress Bar: Intel Decryption > Armor Plating > Reloading
+    // Explicit Task Progress Bar (no ambiguous overloaded progress values!)
     const plating = player.plateTimer > 0;
-    const decrypting = intelDecryptFrac > 0;
-    this.elReloadRing.classList.toggle('hidden', !isReloading && !plating && !decrypting);
-    if (decrypting) {
-      this.elReloadText.textContent = '正在破解加密情报 // DECRYPTING INTEL';
-      this.elReloadFill.style.width = `${Math.min(100, Math.round(intelDecryptFrac * 100))}%`;
-    } else if (plating) {
-      this.elReloadText.textContent = '插入陶瓷防弹板 // PLATING';
-      this.elReloadFill.style.width = `${Math.min(100, Math.round((1 - player.plateTimer / 0.95) * 100))}%`;
-    } else if (isReloading) {
-      this.elReloadText.textContent = '战术换弹 // RELOADING';
-      this.elReloadFill.style.width = `${Math.min(100, Math.round(reloadFrac * 100))}%`;
+    const task = activeTask || (
+      plating
+        ? { id: 'PLATING', label: '插入陶瓷防弹板 // PLATING', progress: 1 - player.plateTimer / 0.95 }
+        : isReloading
+        ? { id: 'RELOAD', label: '战术换弹 // RELOADING', progress: reloadFrac }
+        : null
+    );
+    this.elReloadRing.classList.toggle('hidden', !task);
+    if (task) {
+      this.elReloadText.textContent = task.label;
+      this.elReloadFill.style.width = `${Math.min(100, Math.max(0, Math.round(task.progress * 100)))}%`;
     }
 
     // Current Floor / Zone Telemetry (compact single-line labels)

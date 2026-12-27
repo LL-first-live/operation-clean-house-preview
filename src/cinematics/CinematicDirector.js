@@ -1,15 +1,9 @@
 import * as THREE from 'three';
 
-const INTEL_LINES = [
-  '03:42 HRS // CAMDEN, LONDON',
-  'TARGET // 27 CAMDEN TERRACE — 3 FLOORS',
-  'COMMS // SILENT MIC-CLICK CIPHER ONLY',
-];
-
-// 100% Real-Time In-Engine 3D One-Take Opening CG (ZERO fake static JPGs, ZERO robotic TTS!):
-// Shot 1 (0.0s -> 2.5s): Low puddle-skimming push-in mirroring sodium light & live 2F window silhouettes.
-// Shot 2 (2.5s -> 4.9s): Lateral arc past exterior breaker box toward Door 27 as Price gives live 3D hand signals.
-// Shot 3 (4.9s -> 6.8s): Smooth pullback straight into the EXACT Live 3D Briefing Lobby vantage!
+// Restrained 7.5-second Real-Time In-Engine Cold Open (ZERO studio cards, ZERO giant title slam!)
+// 0.0–2.4s: Intimate slow push past wet #27 brass plaque & warm window glow (zero text).
+// 2.4–5.4s: Slow dolly past Price & Gaz with ONE grounded human motivation line (works muted or with audio!).
+// 5.4–7.5s: Minimalist cold-white location stamp settling seamlessly into exact Lobby camera framing.
 export class CinematicDirector {
   constructor(scene, camera, audio, renderer, lobbyScene, cinemaAtmo, squadmates = null) {
     this.scene = scene;
@@ -49,15 +43,17 @@ export class CinematicDirector {
     this.elOverlay.classList.add('letterbox-on');
     if (this.elStillGhost) this.elStillGhost.classList.remove('active');
     if (this.elStillLobby) this.elStillLobby.classList.remove('active');
-    this.elStudio.classList.remove('hidden');
+    this.elStudio.classList.add('hidden'); // Cold open: no studio logo card!
     this.elTitleSlam.classList.add('hidden');
     this.elIntel.innerHTML = '';
-    this.elIntel.dataset.len = '0';
     this.elSubtitle.textContent = '';
-    this.elSkipHint.textContent = '按 [SPACE] 或点击跳过实机镜头';
+    this.elSkipHint.textContent = '按 [SPACE] 或点击跳过开场';
     this.elFade.style.opacity = '1';
 
-    this.audio.playCinemaBwaam(2.2, 48);
+    // Safe audio call: works silently if browser autoplay blocks AudioContext before user gesture
+    if (this.audio?.ctx?.state === 'running' && this.audio.playCinemaBwaam) {
+      this.audio.playCinemaBwaam(1.8, 46);
+    }
   }
 
   skip() {
@@ -75,6 +71,7 @@ export class CinematicDirector {
     this.elOverlay.classList.add('hidden');
     this.elStudio.classList.add('hidden');
     this.elTitleSlam.classList.add('hidden');
+    this.elSubtitle.textContent = '';
     this.elFade.style.opacity = '0';
     if (done) done();
   }
@@ -91,89 +88,68 @@ export class CinematicDirector {
     this.time += dt;
     const t = this.time;
 
-    if (t < 0.75) this.elFade.style.opacity = `${Math.max(0, 1 - t / 0.72)}`;
+    if (t < 0.85) this.elFade.style.opacity = `${Math.max(0, 1 - t / 0.82)}`;
     else this.elFade.style.opacity = '0';
 
-    this.elStudio.classList.toggle('hidden', t > 1.5);
-
-    // Terse cold SAS green intel typewriter
-    if (t >= 0.45 && t <= 4.7) {
-      const charCount = Math.floor((t - 0.45) * 34);
-      let rem = charCount;
-      let html = '';
-      for (const line of INTEL_LINES) {
-        if (rem <= 0) break;
-        const slice = line.slice(0, rem);
-        html += `<div class="intel-line">${slice}</div>`;
-        rem -= line.length;
-      }
-      if (this.elIntel.dataset.len !== String(charCount)) {
-        this.elIntel.dataset.len = String(charCount);
-        this.elIntel.innerHTML = html;
-        if (charCount % 5 === 0 && rem > -10) this.audio.playTypeTick();
-      }
-    }
-
-    // === SHOT 1 (0.0s -> 2.4s): Low puddle-skimming telephoto push-in past parked SAS van ===
+    // === BEAT 1 (0.0s -> 2.4s): Intimate wet plaque #27 & warm interior window push-in (pure silence/rain) ===
     if (t < 2.4) {
       const u = t / 2.4;
       const ease = u * u * (3 - 2 * u);
       this.camera.position.set(
-        THREE.MathUtils.lerp(-4.8, -1.6, ease),
-        THREE.MathUtils.lerp(0.68, 1.38, ease),
-        THREE.MathUtils.lerp(13.8, 9.8, ease)
+        THREE.MathUtils.lerp(-1.95, 0.35, ease),
+        THREE.MathUtils.lerp(1.72, 1.62, ease),
+        THREE.MathUtils.lerp(7.9, 6.45, ease)
       );
-      this._lookTarget.set(THREE.MathUtils.lerp(-0.4, 0.0, ease), THREE.MathUtils.lerp(2.4, 2.25, ease), 4.0);
+      this._lookTarget.set(
+        THREE.MathUtils.lerp(0.65, 0.95, ease),
+        THREE.MathUtils.lerp(1.88, 1.82, ease),
+        4.15
+      );
       this.camera.lookAt(this._lookTarget);
     }
-    // === SHOT 2 (2.4s -> 4.9s): Lateral arc past Georgian #27 Portico & squad hand signals ===
-    else if (t < 4.9) {
-      this._once('shot2_signal', () => {
+    // === BEAT 2 (2.4s -> 5.4s): Slow dolly past Price & Gaz — single human motivation line ===
+    else if (t < 5.4) {
+      this._once('cold_line', () => {
         if (this.squadmates) {
-          this.squadmates.triggerSignal(0, 'HOLD_FIST', 1.15);
-          this.squadmates.triggerSignal(1, 'LOW_PALM', 1.15);
+          this.squadmates.triggerSignal(0, 'LOW_PALM', 1.5);
+          this.squadmates.triggerSignal(1, 'HOLD_FIST', 1.5);
         }
-        if (this.audio.playMicCipher) this.audio.playMicCipher('CONFIRM');
-        this.elSubtitle.textContent = '[·] 普莱斯：静默推进。左墙断电，或走东侧地窖铁门。';
+        if (this.audio?.ctx?.state === 'running' && this.audio.playMicCipher) {
+          this.audio.playMicCipher('CONFIRM');
+        }
+        this.elSubtitle.textContent = '普莱斯：“屋里有房东莎拉和她妹妹，还有失联的军情五处线人米勒。先确认目标，再扣扳机。”';
       });
-      if (t > 3.65) {
-        this._once('shot2_point', () => {
-          if (this.squadmates) this.squadmates.triggerSignal(0, 'POINT_FORWARD', 1.25);
-        });
-      }
-      const u = (t - 2.4) / 2.5;
+      const u = (t - 2.4) / 3.0;
       const ease = u * u * (3 - 2 * u);
       this.camera.position.set(
-        THREE.MathUtils.lerp(-1.6, 3.2, ease),
-        THREE.MathUtils.lerp(1.38, 1.62, ease),
-        THREE.MathUtils.lerp(9.8, 7.6, ease)
+        THREE.MathUtils.lerp(0.35, 2.75, ease),
+        THREE.MathUtils.lerp(1.62, 1.56, ease),
+        THREE.MathUtils.lerp(6.45, 8.15, ease)
       );
       this._lookTarget.set(
-        THREE.MathUtils.lerp(0.0, -0.25, ease),
-        THREE.MathUtils.lerp(2.25, 1.55, ease),
-        THREE.MathUtils.lerp(4.0, 4.3, ease)
+        THREE.MathUtils.lerp(0.95, -0.55, ease),
+        THREE.MathUtils.lerp(1.82, 1.68, ease),
+        THREE.MathUtils.lerp(4.15, 4.10, ease)
       );
       this.camera.lookAt(this._lookTarget);
     }
-    // === SHOT 3 (4.9s -> 6.8s): Settle cleanly into 52° telephoto Live 3D Lobby hero frame! ===
-    else if (t < 6.8) {
-      this._once('shot3_slam', () => {
+    // === BEAT 3 (5.4s -> 7.5s): Quiet cold-white location stamp settling directly into Lobby camera ===
+    else if (t < 7.5) {
+      this._once('cold_stamp', () => {
         this.elSubtitle.textContent = '';
-        this.elIntel.innerHTML = '';
         this.elTitleSlam.classList.remove('hidden');
-        this.audio.playCinemaBwaam(1.9, 44);
       });
-      const u = (t - 4.9) / 1.9;
-      const ease = 1 - Math.pow(1 - u, 2.2);
+      const u = (t - 5.4) / 2.1;
+      const ease = 1 - Math.pow(1 - u, 2.4);
       this.camera.position.set(
-        THREE.MathUtils.lerp(3.2, 2.3, ease),
-        THREE.MathUtils.lerp(1.62, 1.58, ease),
-        THREE.MathUtils.lerp(7.6, 8.6, ease)
+        THREE.MathUtils.lerp(2.75, 2.3, ease),
+        THREE.MathUtils.lerp(1.56, 1.58, ease),
+        THREE.MathUtils.lerp(8.15, 8.6, ease)
       );
       this._lookTarget.set(
-        THREE.MathUtils.lerp(-0.25, -1.45, ease),
-        THREE.MathUtils.lerp(1.55, 1.85, ease),
-        THREE.MathUtils.lerp(4.3, 3.85, ease)
+        THREE.MathUtils.lerp(-0.55, -1.45, ease),
+        THREE.MathUtils.lerp(1.68, 1.85, ease),
+        THREE.MathUtils.lerp(4.10, 3.85, ease)
       );
       this.camera.lookAt(this._lookTarget);
     } else {
