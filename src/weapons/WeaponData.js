@@ -29,8 +29,8 @@ export const WEAPONS = [
     tracerColor: 0xffe29c,
     reticleColor: '#ff3b3b',
     sniperScope: false,
-    hipPos: [0.19, -0.175, -0.43],
-    adsPos: [0.0, -0.146, -0.31],
+    hipPos: [0.154, -0.158, -0.465],
+    adsPos: [0.0, -0.114, -0.335],
   },
   {
     id: 'mp7',

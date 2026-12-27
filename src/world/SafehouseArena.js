@@ -254,6 +254,7 @@ export class SafehouseArena {
     this._buildBasementB1();
     this._buildFloor1();
     this._buildFloor2();
+    this._buildArchive();
     this._buildFloor3AndRooftop();
     this._buildAlleyRainAndDust();
     this._mergeAllZones();
@@ -1498,11 +1499,9 @@ export class SafehouseArena {
     bConduitUp.position.set(0.08, 0.84, -0.02);
     const bLed = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38d878 }));
     bLed.position.set(0.12, 0.16, 0.096);
-    const bHandle = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.18, 0.06), this.matDarkSteel);
-    bHandle.position.set(0.22, 0.02, 0.03);
-    breakerGroup.add(bBox, bDoorBevel, bConduitDown, bConduitUp, bLed, bHandle);
+    breakerGroup.add(bBox, bDoorBevel, bConduitDown, bConduitUp, bLed);
     zg.add(breakerGroup);
-    this.breakerBox = { group: breakerGroup, led: bLed, handle: bHandle, position: breakerGroup.position.clone() };
+    this.breakerBox = this._buildBreakerSwitch(breakerGroup, bLed, 0);
 
     // Sodium Streetlamp with Horizontal Cantilevered Arm connecting pole to lamp head!
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 6.2, 10), this.matDarkSteel);
@@ -1556,11 +1555,9 @@ export class SafehouseArena {
     const bBox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.46), this.matDarkSteel);
     const bLed = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38ff8c }));
     bLed.position.set(-0.10, 0.18, 0.14);
-    const bHandle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.06), this.matRedPaint);
-    bHandle.position.set(-0.04, 0.02, 0.26);
-    b1Br.add(bBox, bLed, bHandle);
+    b1Br.add(bBox, bLed);
     zg.add(b1Br);
-    this.b1BreakerBox = { group: b1Br, led: bLed, handle: bHandle, position: b1Br.position.clone() };
+    this.b1BreakerBox = this._buildBreakerSwitch(b1Br, bLed, -Math.PI / 2);
 
     // B1 Extinguisher mounted flush on east face of x=0 wall!
     this._addWallExtinguisher(zg, 0.24, yb + 1.0, -4.6, 1, 0);
@@ -1722,6 +1719,49 @@ export class SafehouseArena {
   }
 
   // ===== ZONE: 2F CORRIDOR, STUDY, BEDROOM, BATH & RADIO/IED WORKSHOP (y = 3.45) =====
+  _buildArchive() {
+    const cover = new THREE.MeshStandardMaterial({color:0x63241d, roughness:.71});
+    const gilt = new THREE.MeshStandardMaterial({color:0xc69347,metalness:.42,roughness:.38,emissive:0x311802});
+    const body = new THREE.MeshStandardMaterial({color:0x22433d,roughness:.54,metalness:.23});
+    const part = (p,w,h,d,x,y,z,mat) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+      m.position.set(x,y,z);
+      p.add(m);
+      return m;
+    };
+    // Red dispatch ledger sits on the western crate, outside the navigation space.
+    const book = new THREE.Group();
+    book.position.set(-4.2,-3.20+.90,-4.2);
+    book.rotation.y = -.27;
+    this.zoneGroups.B1.add(book);
+    part(book,.30,.038,.39,0,.022,0,this.matPaper);
+    for (const h of [.003,.043]) part(book,.318,.006,.404,0,h,0,cover);
+    part(book,.022,.05,.405,-.15,.025,0,cover);
+    part(book,.155,.004,.075,0,.047,-.05,gilt);
+    for(const z of [-.16,.16]) part(book,.311,.002,.006,0,.047,z,gilt);
+    part(book,.028,.002,.092,.083,.048,.16,this.matRedPaint);
+    mergeGroupMeshes(book);
+    this.ledger = {position:book.position.clone().setY(book.position.y+.05), found:false};
+
+    const box = new THREE.Group();
+    box.position.set(-2.94,3.45+.84,3.08);
+    this.zoneGroups.F2.add(box);
+    part(box,.44,.104,.30,0,.052,0,body);
+    for(const x of [-.186,.186]) part(box,.018,.105,.304,x,.053,0,gilt);
+    part(box,.31,.004,.214,0,.106,0,this.matPaper);
+    part(box,.044,.006,.202,.076,.109,0,cover);
+    const lid = new THREE.Group();
+    lid.position.set(0,.116,.15);
+    box.add(lid);
+    part(lid,.444,.022,.303,0,.006,-.15,body);
+    part(lid,.14,.009,.065,0,.021,-.14,gilt);
+    for (const x of [-.186,.186]) part(lid,.018,.024,.309,x,.007,-.15,gilt);
+    for (let i=0;i<4;i++) part(box,.017,.038,.018,i*.026-.039,.073,-.154,gilt);
+    mergeGroupMeshes(box,new Set([lid]));
+    mergeGroupMeshes(lid);
+    this.studyCase = {position:box.position.clone().setY(box.position.y+.12), lid, found:false};
+  }
+
   _buildFloor2() {
     const zg = this.zoneGroups.F2;
     const y2 = 3.45;
@@ -1860,18 +1900,49 @@ export class SafehouseArena {
     const laptop = new THREE.Group();
     laptop.position.set(-3.4, y3 + 0.94, -2.4);
     const base = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.04, 0.38), this.matDarkSteel);
-    const scrMat = new THREE.MeshStandardMaterial({ color: 0x2ee6ff, emissive: 0x1ac8ff, emissiveIntensity: 3.0 });
-    const scr = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.34, 0.03), scrMat);
-    scr.position.set(0, 0.18, -0.17);
-    scr.rotation.x = -0.2;
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x2ee6ff, side: THREE.DoubleSide, transparent: true, opacity: 0.72 });
-    const beaconRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 24), ringMat);
-    beaconRing.rotation.x = -Math.PI / 2;
-    beaconRing.position.y = 0.03;
-    beaconRing.userData.noAO = true;
-    laptop.add(base, scr, beaconRing);
+    const shell = new THREE.Mesh(new THREE.BoxGeometry(.52,.34,.03),this.matCastIron);
+    shell.position.set(0,.18,-.17);
+    shell.rotation.x = -.2;
+    let map = null;
+    if (typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas');
+      canvas.width=512; canvas.height=320;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#080f14'; ctx.fillRect(0,0,512,320);
+      ctx.font='bold 22px monospace'; ctx.fillStyle='#d9f8f7';
+      ctx.fillText('NIGHTFALL   /   27',22,40);
+      ctx.font='15px monospace'; ctx.fillStyle='#7a969e';
+      ctx.fillText('CAMDEN    /    SECURE TRANSFER',22,69);
+      ctx.fillStyle='#739998'; ctx.fillRect(22,84,468,2);
+      for(let k=0;k<6;k++){
+        const y=108+k*24;
+        ctx.fillStyle='#b7e6e3';
+        ctx.fillText('M-'+(1246+k*2),24,y+6);
+        ctx.fillRect(126,y,88+(k*59)%90,5);
+        ctx.fillStyle='#39545e';
+        ctx.fillRect(322,y-4,155,13);
+      }
+      ctx.fillStyle='#e6fcff'; ctx.font='bold 17px monospace';
+      ctx.fillText('12 RECORDS    /    ENCRYPTED',22,287);
+      map=new THREE.CanvasTexture(canvas);
+      map.colorSpace=THREE.SRGBColorSpace;
+    }
+    const scrMat = new THREE.MeshBasicMaterial({color:0x9decff,map});
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(.483,.304),scrMat);
+    screen.position.z=.016;
+    shell.add(screen);
+    const keyboard=new THREE.Group();
+    for(let y=0;y<5;y++) for(let x=0;x<13;x++) {
+      const cap=new THREE.Mesh(new THREE.BoxGeometry(.029,.005,.023),this.matCastIron);
+      cap.position.set((x-6)*.033,.023,-.101+y*.027);
+      keyboard.add(cap);
+    }
+    mergeGroupMeshes(keyboard);
+    const light = new THREE.Mesh(new THREE.BoxGeometry(.063,.003,.012),new THREE.MeshBasicMaterial({color:0x60eddf}));
+    light.position.set(.202,.022,.158);
+    laptop.add(base,shell,keyboard,light);
     zg.add(laptop);
-    this.intelTerminal = { group: laptop, ring: beaconRing, ringMat, screenMat: scrMat, position: laptop.position.clone() };
+    this.intelTerminal = {group:laptop, screenMat:scrMat, indicator:light, position:laptop.position.clone()};
 
     // Ceiling-flush 3F lighting (3F ceiling = 10.05)
     this._addShootableLight(zg, -3.0, 10.05, -3.5, 0xffaa62, 13.5, 14, true, true);
@@ -2073,6 +2144,8 @@ export class SafehouseArena {
   }
 
   reset() {
+    this.ledger.found = this.studyCase.found = false;
+    this.studyCase.lid.rotation.x = 0;
     this.intelSecured = false;
     this.clue1Found = false;
     if (this.storyClue1F) {
@@ -2085,7 +2158,7 @@ export class SafehouseArena {
     for (const box of [this.breakerBox, this.b1BreakerBox]) {
       if (!box) continue;
       box.led.material.color.setHex(0x38ff8c);
-      box.handle.rotation.x = 0;
+      this.setBreakerTravel(box, 0);
     }
     for (const d of this.doors) {
       d.state = 'CLOSED';
@@ -2111,9 +2184,8 @@ export class SafehouseArena {
       this.iedBomb.ledMat.color.setHex(0xff2b22);
     }
     if (this.intelTerminal) {
-      this.intelTerminal.screenMat.color.setHex(0x2ee6ff);
-      this.intelTerminal.screenMat.emissive.setHex(0x1ac8ff);
-      this.intelTerminal.ringMat.color.setHex(0x2ee6ff);
+      this.intelTerminal.screenMat.color.setHex(0x9decff);
+      this.intelTerminal.indicator.material.color.setHex(0x60eddf);
     }
     for (const l of this.shootableLights) {
       l.alive = true;
@@ -2153,13 +2225,62 @@ export class SafehouseArena {
     this.pendingThunderDelay = -1;
   }
 
+  _buildBreakerSwitch(group, led, yaw) {
+    const face = new THREE.Group();
+    face.rotation.y = yaw;
+    group.add(face);
+    const enamel = new THREE.MeshStandardMaterial({color: 0x47505a, metalness: .24, roughness: .58});
+    const brass = new THREE.MeshStandardMaterial({color: 0xe2ad53, metalness: .32, roughness: .42, emissive: 0x342006});
+    const part = (parent, geo, mat, x,y,z) => {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x,y,z);
+      parent.add(mesh);
+      return mesh;
+    };
+    const plate = (p, w,h,d,m,x,y,z) => part(p,new THREE.BoxGeometry(w,h,d),m,x,y,z);
+    plate(face,.268,.337,.014,enamel,0,-.014,.099);
+    plate(face,.18,.234,.012,this.matDarkSteel,0,0,.112);
+    for (const side of [-1,1]) {
+      plate(face,.016,.20,.018,this.matCastIron,side*.079,0,.12);
+      plate(face,.047,.006,.005,brass,0,side*.095,.122);
+      for (const y of [-.15,.125]) {
+        part(face,new THREE.CylinderGeometry(.008,.008,.007,8),this.matDarkSteel,side*.114,y,.11).rotation.x = Math.PI/2;
+      }
+    }
+    // High-visibility enamel and two physical stops. The centre of this spindle
+    // remains the unique interaction reference even while the handle swings.
+    const handle = new THREE.Group();
+    face.add(handle);
+    handle.position.z = .137;
+    part(handle,new THREE.CylinderGeometry(.021,.021,.164,16),enamel,0,0,0).rotation.z = Math.PI/2;
+    for(const sx of [-.059,.059]) plate(handle,.014,.019,.109,this.matDarkSteel,sx,0,.05);
+    const grip = new THREE.Group();
+    grip.position.z=.106;
+    handle.add(grip);
+    part(grip,new THREE.CylinderGeometry(.016,.016,.154,16),brass,0,0,0).rotation.z = Math.PI/2;
+    for (const x of [-.075,.075]) {
+      part(grip,new THREE.CylinderGeometry(.018,.018,.009,14),this.matCastIron,x,0,0).rotation.z=Math.PI/2;
+    }
+    mergeGroupMeshes(handle, new Set([grip]));
+    mergeGroupMeshes(grip);
+    mergeGroupMeshes(face, new Set([handle]));
+    const box = {group, led, handle, grip, position:group.position.clone()};
+    this.setBreakerTravel(box,0);
+    box.rest = grip.getWorldPosition(new THREE.Vector3());
+    return box;
+  }
+
+  setBreakerTravel(box, fraction) {
+    box.handle.rotation.x = THREE.MathUtils.lerp(-.82,.82,fraction);
+  }
+
   cutMainPower() {
     if (this.powerCut) return false;
     this.powerCut = true;
     for (const box of [this.breakerBox, this.b1BreakerBox]) {
       if (!box) continue;
       box.led.material.color.setHex(0xff2b2b);
-      box.handle.rotation.x = 1.25;
+      this.setBreakerTravel(box, 1);
     }
     for (const l of this.shootableLights) {
       if (l.isInterior) {
@@ -2379,6 +2500,8 @@ export class SafehouseArena {
         consider('BREAKER', this.b1BreakerBox, this.b1BreakerBox.position, 2.1, 1.0);
       }
     }
+    if (!this.ledger.found) consider('LEDGER',this.ledger,this.ledger.position,1.72,1.25);
+    if (!this.studyCase.found) consider('CASE',this.studyCase,this.studyCase.position,1.72,1.25);
     if (this.storyClue1F && !this.storyClue1F.found) {
       consider('CLUE_1F', this.storyClue1F, this.storyClue1F.position, 2.3, 1.1);
     }
@@ -2568,8 +2691,9 @@ export class SafehouseArena {
       }
     }
 
+    if (this.studyCase.found) this.studyCase.lid.rotation.x = Math.min(1.46,this.studyCase.lid.rotation.x + dt*3.9);
     if (this.intelTerminal && !this.intelSecured) {
-      this.intelTerminal.ring.scale.setScalar(1 + Math.sin(timeSec * 4) * 0.12);
+      this.intelTerminal.indicator.scale.x = .9 + Math.sin(timeSec*3)*.1;
     }
 
     for (const d of this.doors) {

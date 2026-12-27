@@ -1216,3 +1216,14 @@ body.in-game .fps-counter {
   .gs-right-panel { display: none; }
   .key-mini, .weapon-slots, .killstreak-dock { display: none; }
 }
+
+#difficulty-note { color:#c0cbd4; font-size:12px; line-height:1.6; min-height:3.2em; max-width:25em; }
+#case-journal { white-space:pre-line; line-height:1.65; color:#ffc77e; }
+.cqb-obj-tip { line-height:1.6; }
+.cqb-objectives { max-height:calc(100vh - 168px); overflow-y:auto; }
+@media (max-height:650px) {
+  .mw-left-rail.minimal-rail {gap:6px}
+  .mw-hero-sub {margin-bottom:4px}
+  .cqb-objectives {top:44px; width:286px; padding:8px 10px}
+  .cqb-obj-item {line-height:1.25}
+}

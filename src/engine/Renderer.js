@@ -202,7 +202,9 @@ export class GameRenderer {
     // Auto-Adaptive Dynamic Resolution Scaler (DRS) & Honest Raw-Time Frame Telemetry
     this.fps = 60;
     this.rawFrameMs = 16.7;
+    this.p50FrameMs = 16.7;
     this.p95FrameMs = 16.7;
+    this.p99FrameMs = 16.7;
     this._frameMsRing = [];
     this._over50msCount = 0;
     this._frameAccum = 0;
@@ -360,7 +362,9 @@ export class GameRenderer {
     return {
       fps: this.fps,
       rawFrameMs: Number(this.rawFrameMs.toFixed(1)),
+      p50FrameMs: Number(this.p50FrameMs.toFixed(1)),
       p95FrameMs: Number(this.p95FrameMs.toFixed(1)),
+      p99FrameMs: Number(this.p99FrameMs.toFixed(1)),
       over50msFrames: this._over50msCount,
       canvasW: dom ? dom.width : 0,
       canvasH: dom ? dom.height : 0,
@@ -558,6 +562,8 @@ export class GameRenderer {
       if (this._frameAccum >= 0.5) {
         this.fps = Math.min(240, Math.round(this._frameCount / this._frameAccum));
         const sorted = [...this._frameMsRing].sort((a, b) => a - b);
+        this.p50FrameMs = sorted[Math.floor(sorted.length * .50)] || ms;
+        this.p99FrameMs = sorted[Math.floor(sorted.length * .99)] || ms;
         this.p95FrameMs = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] || ms;
         this._frameAccum = 0;
         this._frameCount = 0;

@@ -2,17 +2,16 @@ import * as THREE from 'three';
 
 // Restrained 7.5-second Real-Time In-Engine Cold Open (ZERO studio cards, ZERO giant title slam!)
 // 0.0–2.4s: Intimate slow push past wet #27 brass plaque & warm window glow (zero text).
-// 2.4–5.4s: Slow dolly past Price & Gaz with ONE grounded human motivation line (works muted or with audio!).
+// 2.4–5.4s: Slow dolly past the empty porch with ONE grounded human motivation line (works muted or with audio!).
 // 5.4–7.5s: Minimalist cold-white location stamp settling seamlessly into exact Lobby camera framing.
 export class CinematicDirector {
-  constructor(scene, camera, audio, renderer, lobbyScene, cinemaAtmo, squadmates = null) {
+  constructor(scene, camera, audio, renderer, lobbyScene, cinemaAtmo) {
     this.scene = scene;
     this.camera = camera;
     this.audio = audio;
     this.gameRenderer = renderer;
     this.lobbyScene = lobbyScene;
     this.cinemaAtmo = cinemaAtmo;
-    this.squadmates = squadmates;
 
     this.active = false;
     this.time = 0;
@@ -110,14 +109,10 @@ export class CinematicDirector {
     // === BEAT 2 (2.4s -> 5.4s): Slow dolly past Price & Gaz — single human motivation line ===
     else if (t < 5.4) {
       this._once('cold_line', () => {
-        if (this.squadmates) {
-          this.squadmates.triggerSignal(0, 'LOW_PALM', 1.5);
-          this.squadmates.triggerSignal(1, 'HOLD_FIST', 1.5);
-        }
         if (this.audio?.ctx?.state === 'running' && this.audio.playMicCipher) {
           this.audio.playMicCipher('CONFIRM');
         }
-        this.elSubtitle.textContent = '普莱斯：“屋里有房东莎拉和她妹妹，还有失联的军情五处线人米勒。先确认目标，再扣扳机。”';
+        this.elSubtitle.textContent = '普莱斯（无线电）：“007，你单独进去。找到米勒，保护屋里的平民。”';
       });
       const u = (t - 2.4) / 3.0;
       const ease = u * u * (3 - 2 * u);

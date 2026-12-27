@@ -5,6 +5,8 @@ import { Civilian } from './Civilian.js';
 export const DIFFICULTY_PRESETS = {
   STANDARD: {
     label: '写实特工',
+    description: '警觉较慢，掩体外停留更久。适合第一次潜入。',
+    reaction: .48, hearing: .68, peripheral: .30, exposure: 1.18, regroup: 1.14, duck: .42,
     dmgMult: 0.72,
     fireDelayMult: 1.25,
     projSpeedMult: 0.86,
@@ -12,6 +14,8 @@ export const DIFFICULTY_PRESETS = {
   },
   VETERAN: {
     label: '现代老兵',
+    description: '会循声转向、交替探身。蹲行可以避开巡听。',
+    reaction: .30, hearing: 1, peripheral: .12, exposure: .88, regroup: .92, duck: .66,
     dmgMult: 1.0,
     fireDelayMult: 1.0,
     projSpeedMult: 1.0,
@@ -19,6 +23,8 @@ export const DIFFICULTY_PRESETS = {
   },
   HARDCORE: {
     label: '真实硬核',
+    description: '听觉敏锐，反应迅速。短暂露头后迅速转移回掩体。',
+    reaction: .19, hearing: 1.28, peripheral: -.06, exposure: .68, regroup: .73, duck: .92,
     dmgMult: 1.45,
     fireDelayMult: 0.80,
     projSpeedMult: 1.18,
@@ -71,6 +77,18 @@ export class EnemyManager {
     this.arena = arena;
   }
 
+  // A footstep turns a guard towards the last sound. It can never grant LOS
+  // or a firing solution. Only test occlusion on actual steps, not every tick.
+  hearFootfall(e, eye, source, radius, cfg) {
+    if (!radius || e.alerted || e.surrendered) return false;
+    const distance = eye.distanceTo(source);
+    const range = radius * cfg.hearing;
+    if (distance > range || (distance > range*.38 && !this._hasLineOfSight(eye,source))) return false;
+    e.watchYaw = Math.atan2(source.x-eye.x,source.z-eye.z);
+    e.heardTimer = 1.4;
+    return true;
+  }
+
   setDifficulty(diffKey) {
     if (DIFFICULTY_PRESETS[diffKey]) this.difficulty = diffKey;
   }
@@ -104,6 +122,9 @@ export class EnemyManager {
       e.isHostageTaker = !!sp.hostageTaker;
       if (e.isHostageTaker && hostageCiv) e.hostageCiv = hostageCiv;
       e.alerted = false;
+      e.heardTimer = 0;
+      e.lastSeenYaw = null;
+      e.coverCycleTimer *= DIFFICULTY_PRESETS[this.difficulty].exposure;
       e.coverPos = sp.coverPos ? sp.coverPos.clone() : sp.pos.clone();
       e.peekPos = sp.peekPos ? sp.peekPos.clone() : sp.pos.clone();
       e.watchYaw = sp.watchYaw !== undefined ? sp.watchYaw : (sp.floor === 3 ? Math.PI * 0.5 : 0);
@@ -147,7 +168,7 @@ export class EnemyManager {
         if (e.isDeceiver && e.deceiveState === 'NONE') {
           e.alerted = true;
           e.deceiveState = 'DRAWING';
-          e.deceiveTimer = 0.34;
+          e.deceiveTimer = 0.58;
           snapDrew = true;
           if (this.onDeceiverSnapDraw) this.onDeceiverSnapDraw(e.position.clone());
         } else {
@@ -670,20 +691,24 @@ export class EnemyManager {
         effectiveSightRange = inEnemyBeam ? 11.5 : recentPlayerLoud ? 12.5 : Math.max(4.5, e.spec.range * stealthMult);
       }
 
+      if (context.footfall) this.hearFootfall(e, enemyEye, playerEye, context.footfall, diffCfg);
+      e.heardTimer = Math.max(0,e.heardTimer-dt);
       // True Suppressed-Stealth vs Loud Room Alerting!
       if (!e.alerted && !breachLocked && sameFloor) {
-        if (recentPlayerLoud && lastLoudPos && e.position.distanceTo(lastLoudPos) < 12.5) {
+        if (recentPlayerLoud && lastLoudPos && e.position.distanceTo(lastLoudPos) < 12.5 * diffCfg.hearing) {
           e.watchYaw = Math.atan2(lastLoudPos.x - e.position.x, lastLoudPos.z - e.position.z);
-          e.alerted = e.position.distanceTo(lastLoudPos) < 9.5;
+          e.alerted = e.position.distanceTo(lastLoudPos) < 9.5 * diffCfg.hearing;
           e.acquireTimer = Math.max(e.acquireTimer, 0.38);
-        } else if (recentSuppressedShot && lastShotPos && e.position.distanceTo(lastShotPos) < 5.2 && this._hasLineOfSight(enemyEye, lastShotPos)) {
+        } else if (recentSuppressedShot && lastShotPos && e.position.distanceTo(lastShotPos) < 5.2 * diffCfg.hearing && this._hasLineOfSight(enemyEye, lastShotPos)) {
           e.watchYaw = Math.atan2(lastShotPos.x - e.position.x, lastShotPos.z - e.position.z);
           e.alerted = true;
           e.acquireTimer = Math.max(e.acquireTimer, 0.45);
         }
       }
 
-      if (dist < effectiveSightRange && !this._isInSmoke(e.position) && !this._isInSmoke(playerPos)) {
+      const facing = Math.sin(e.root.rotation.y)*toPlayer.x + Math.cos(e.root.rotation.y)*toPlayer.z;
+      const inView = e.alerted || dist < 1.25 || facing >= diffCfg.peripheral * dist;
+      if (inView && dist < effectiveSightRange && !this._isInSmoke(e.position) && !this._isInSmoke(playerPos)) {
         if (e._cachedLOS === undefined || ((this._frameTick + i) % 3 === 0)) {
           e._cachedLOS = this._hasLineOfSight(enemyEye, playerEye);
         }
@@ -695,7 +720,7 @@ export class EnemyManager {
       if (hasLOS) {
         if (!e.alerted) {
           e.alerted = true;
-          e.acquireTimer = playerHiddenInDark ? 0.72 : 0.24;
+          e.acquireTimer = diffCfg.reaction + (playerHiddenInDark ? .46 : 0);
           if (e.isDeceiver && e.deceiveState === 'NONE') {
             e.deceiveState = 'FAKING';
             e.deceiveTimer = 1.42 + Math.random() * 0.36;
@@ -707,7 +732,9 @@ export class EnemyManager {
         // Hold crouched/corner guard angle and sweep room (broader flashlight search arc in dark rooms!)
         e.sweepPhase += dt * (isRoomDark ? 1.55 : 0.85);
         const sweepArc = isRoomDark ? 0.56 : 0.20;
-        e.root.rotation.y = e.watchYaw + Math.sin(e.sweepPhase) * sweepArc;
+        const yawError = e.watchYaw + Math.sin(e.sweepPhase)*sweepArc - e.root.rotation.y;
+        e.root.rotation.y += Math.atan2(Math.sin(yawError),Math.cos(yawError)) *
+          Math.min(1,dt*(e.heardTimer > 0 ? 7 : 3.5));
         e.applyDeceivePose(dt);
         e.animateStride(dt, 0, false, e.preferCrouch ? 0.9 : 0.15, e.preferCrouch ? e.leanDir * 0.25 : 0);
         continue;
@@ -768,7 +795,8 @@ export class EnemyManager {
       }
 
       // Track player direction (slightly sluggish when target is concealed in darkness!)
-      const targetYaw = Math.atan2(toPlayer.x, toPlayer.z);
+      if (hasLOS) e.lastSeenYaw = Math.atan2(toPlayer.x,toPlayer.z);
+      const targetYaw = e.lastSeenYaw ?? e.watchYaw;
       let dYaw = targetYaw - e.root.rotation.y;
       while (dYaw > Math.PI) dYaw -= Math.PI * 2;
       while (dYaw < -Math.PI) dYaw += Math.PI * 2;
@@ -778,10 +806,13 @@ export class EnemyManager {
       e.coverCycleTimer -= dt;
       if (e.coverCycleTimer <= 0) {
         e.inCoverMode = !e.inCoverMode;
-        e.coverCycleTimer = e.inCoverMode ? (1.1 + Math.random() * 1.1) : (2.2 + Math.random() * 1.6);
+        e.coverCycleTimer = e.inCoverMode ? (1.1 + Math.random() * 1.1) * diffCfg.regroup
+          : (2.2 + Math.random() * 1.6) * diffCfg.exposure;
       }
       // Duck into cover briefly if hit recently OR wounded below 48% HP!
-      if ((e.flinchTimer > 0 || (e.hp / e.maxHp) < 0.48) && e.spec.id !== 'RUSHER') {
+      const wounded = e.hp / e.maxHp < .48;
+      if ((e.flinchTimer > 0 || (wounded && !e.recoveredInCover)) && e.spec.id !== 'RUSHER') {
+        if (wounded) e.recoveredInCover = true;
         e.inCoverMode = true;
         e.coverCycleTimer = Math.max(e.coverCycleTimer, (e.hp / e.maxHp) < 0.48 ? 1.65 : 0.95);
       }
@@ -845,6 +876,8 @@ export class EnemyManager {
         } else {
           e.fireTimer -= dt;
           if (e.fireTimer <= 0) {
+            // The three-frame sight cache must never authorize a shot through new cover.
+            if (!this._hasLineOfSight(enemyEye,playerEye)) { e._cachedLOS = false; continue; }
             const darkSpreadMult = playerHiddenInDark ? 1.62 : 1.0;
             this._firePhysicalBolt(e, playerEye, diffCfg, null, darkSpreadMult);
             e.burstRemaining--;
@@ -852,9 +885,9 @@ export class EnemyManager {
               e.burstRemaining = e.spec.burstLen;
               e.fireTimer = (1.15 + Math.random() * 0.75) * diffCfg.fireDelayMult * (playerHiddenInDark ? 1.28 : 1.0);
               // Briefly duck back into cover after completing a burst
-              if (e.spec.id !== 'RUSHER' && Math.random() < 0.65) {
+              if (e.spec.id !== 'RUSHER' && Math.random() < diffCfg.duck) {
                 e.inCoverMode = true;
-                e.coverCycleTimer = 0.95 + Math.random() * 0.85;
+                e.coverCycleTimer = (.95 + Math.random() * .85) * diffCfg.regroup;
               }
             } else {
               e.fireTimer = e.spec.fireRate * diffCfg.fireDelayMult;

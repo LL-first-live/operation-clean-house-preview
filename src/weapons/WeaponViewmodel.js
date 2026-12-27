@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ArmRig } from './ArmRig.js';
 import {
   createWeaponMaterials,
   buildCAD_M4A1,
@@ -12,7 +13,7 @@ import {
 } from './WeaponModels.js';
 
 export class WeaponViewmodel {
-  constructor(weaponScene, textures) {
+  constructor(weaponScene, textures, renderer, interactions) {
     this.scene = weaponScene;
     this.textures = textures;
 
@@ -68,8 +69,8 @@ export class WeaponViewmodel {
     this.nvgFlipEntering = true;
     this.doorPushTimer = 0;
     this.doorPushDuration = 0.32;
-    this.breakerPullTimer = 0;
-    this.breakerPullDuration = 0.42;
+    this.interactions = interactions;
+    this.magOffset = new THREE.Vector3(-.035,-.014,.085);
     this.c4PlantTimer = 0;
     this.c4PlantDuration = 0.68;
     this.signalTimer = 0;
@@ -96,6 +97,7 @@ export class WeaponViewmodel {
 
     this.mats = createWeaponMaterials(textures);
     this._buildAll();
+    this.armRig = new ArmRig(weaponScene, renderer.camera, renderer.weaponCamera, this.mats);
   }
 
   _buildAll() {
@@ -140,7 +142,11 @@ export class WeaponViewmodel {
     this.afterSmokeTimer = 0;
     this.nvgFlipTimer = 0;
     this.doorPushTimer = 0;
-    this.breakerPullTimer = 0;
+    this.interactions.cancel();
+    this.adsProgress = this.sprintBlend = this.slideBlend = this.mountBlend = 0;
+    this.wallPullback = this.landDip = this.strafeTilt = 0;
+    this.swayX = this.swayY = this.swayRotX = this.swayRotY = 0;
+    this.boltSpring = this.boltVel = 0;
     this.c4PlantTimer = 0;
     this.signalTimer = 0;
     this.knifeTimer = 0;
@@ -176,6 +182,7 @@ export class WeaponViewmodel {
 
   applyOperator(opKey) {
     applyOperatorToWeaponMaterials(this.mats, opKey);
+    this.armRig.tint();
   }
 
   equip(weaponData) {
@@ -295,9 +302,6 @@ export class WeaponViewmodel {
   triggerDoorPush() {
     this.doorPushTimer = this.doorPushDuration;
   }
-  triggerBreakerPull() {
-    this.breakerPullTimer = this.breakerPullDuration;
-  }
   triggerC4Plant() {
     this.inspectTimer = 0;
     this.c4PlantTimer = this.c4PlantDuration;
@@ -320,15 +324,16 @@ export class WeaponViewmodel {
   }
 
   get isBusyAction() {
-    return this.knifeTimer > 0 || this.grenadeTimer > 0 || this.plateTimer > 0;
+    return !!this.interactions.action || this.knifeTimer > 0 || this.grenadeTimer > 0 || this.plateTimer > 0;
   }
 
-  update(dt, { isADS, isSprinting, isSliding, isCrouching = false, isMounted = false, wallProximity = 0, strafeInput = 0, leanAmount, moveSpeed, grounded, reloadFrac, hideForScope, nvgActive = false, cantedMode = false, irLaserDist = 3.2, magFrac = 1.0 }) {
+  update(dt, { isADS, isSprinting, isSliding, isCrouching = false, isMounted = false, steadyAim = false, wallProximity = 0, strafeInput = 0, leanAmount, moveSpeed, grounded, reloadFrac, hideForScope, nvgActive = false, cantedMode = false, irLaserDist = 3.2, magFrac = 1.0 }) {
     const data = this.currentData;
     const m = this.models[this.currentId];
     if (!data || !m) return;
 
-    let weaponLowerForAction = 0;
+    const breaker = this.interactions.action;
+    let weaponLowerForAction = breaker ? breaker.lower * .69 : 0;
 
     if (this.knifeTimer > 0) {
       this.knifeTimer = Math.max(0, this.knifeTimer - dt);
@@ -409,7 +414,7 @@ export class WeaponViewmodel {
       this.c4Rig.visible = false;
     }
 
-    // Non-blocking left-hand gesture rig (NVG flip-down / door peek nudge / breaker switch throw)
+    // Short left-hand gestures. The breaker uses the world-space arm rig.
     if (this.nvgFlipTimer > 0) {
       this.nvgFlipTimer = Math.max(0, this.nvgFlipTimer - dt);
       const t = 1 - this.nvgFlipTimer / this.nvgFlipDuration;
@@ -420,14 +425,6 @@ export class WeaponViewmodel {
       const yEnd = this.nvgFlipEntering ? 0.04 : 0.22;
       this.interactHandRig.position.set(-0.22 + arc * 0.16, THREE.MathUtils.lerp(yStart, yEnd, t), -0.26 - arc * 0.04);
       this.interactHandRig.rotation.set(0.65 - t * 0.5, 0.35, -0.35);
-    } else if (this.breakerPullTimer > 0) {
-      this.breakerPullTimer = Math.max(0, this.breakerPullTimer - dt);
-      const t = 1 - this.breakerPullTimer / this.breakerPullDuration;
-      const env = Math.sin(t * Math.PI);
-      this.interactHandRig.visible = true;
-      weaponLowerForAction = Math.max(weaponLowerForAction, env * 0.32);
-      this.interactHandRig.position.set(-0.22 + env * 0.08, THREE.MathUtils.lerp(0.06, -0.22, t), -0.34 - env * 0.18);
-      this.interactHandRig.rotation.set(-0.15 + t * 0.75, 0.2, -0.15);
     } else if (this.doorPushTimer > 0) {
       this.doorPushTimer = Math.max(0, this.doorPushTimer - dt);
       const t = 1 - this.doorPushTimer / this.doorPushDuration;
@@ -482,19 +479,10 @@ export class WeaponViewmodel {
     }
 
     // Prevent 3-hand overlap: hide weapon's own left/right hand whenever an action rig occupies it!
-    const leftHandBusy =
-      this.grenadeTimer > 0 ||
-      this.plateTimer > 0 ||
-      this.c4PlantTimer > 0 ||
-      this.nvgFlipTimer > 0 ||
-      this.breakerPullTimer > 0 ||
-      this.doorPushTimer > 0 ||
-      this.signalTimer > 0;
-    const rightHandBusy = this.knifeTimer > 0;
-    if (m.arms) {
-      m.arms.lHand.visible = !leftHandBusy;
-      m.arms.rHand.visible = !rightHandBusy;
-    }
+    // Visibility is authoritative even on the final animation frame (timer == 0).
+    const leftHandBusy = this.grenadeRig.visible || this.plateRig.visible ||
+      this.c4Rig.visible || this.interactHandRig.visible;
+    const rightHandBusy = this.knifeRig.visible;
 
     this.root.visible = !hideForScope;
 
@@ -544,7 +532,7 @@ export class WeaponViewmodel {
 
     // Organic figure-8 operator breathing sway (heavily stabilized when crouched or mounted!)
     this.breathPhase += dt * (isSprinting ? 4.2 : 1.55);
-    const breathAmp = (isMounted ? 0.25 : isCrouching ? 0.55 : 1.0) * (1 - this.adsProgress * 0.62);
+    const breathAmp = (steadyAim ? .10 : isMounted ? 0.25 : isCrouching ? 0.55 : 1.0) * (1 - this.adsProgress * 0.62);
     const breathX = Math.sin(this.breathPhase) * 0.0028 * breathAmp;
     const breathY = Math.sin(this.breathPhase * 2.0) * 0.0022 * breathAmp;
 
@@ -566,7 +554,23 @@ export class WeaponViewmodel {
       reloadRotY = 0.18 * env;
       reloadOffY = -0.035 * env;
 
-      if (f < 0.36) {
+      if (this.currentId === 'm4a1') {
+        // Roll the magazine well into view before the support hand leaves the rail.
+        reloadRotX = .12 * env;
+        reloadRotY = .34 * env;
+        reloadRotZ = -.50 * env;
+        reloadOffY = .097 * env;
+        // Only release the magazine once the support hand has reached it.
+        const out = THREE.MathUtils.smoothstep(f,.18,.40) * (1-THREE.MathUtils.smoothstep(f,.46,.66));
+        m.mag.position.copy(m.magBasePos);
+        m.mag.position.y -= .225*out;
+        m.mag.position.z -= .024*out;
+        if (f >= .66 && !this.reloadBumpFlags.slam) {
+          this.reloadBumpFlags.slam = true;
+          this.recoilPosVel.y += .36;
+          this.recoilRotVel.z -= .42;
+        }
+      } else if (f < 0.36) {
         const u = f / 0.36;
         m.mag.position.y = m.magBasePos.y - u * 0.26;
         m.arms.lHand.position.set(
@@ -669,7 +673,7 @@ export class WeaponViewmodel {
     this.root.position.set(
       px + cantAmt * 0.085 + bobX + breathX + this.recoilPos.x + this.swayX * (1 - this.adsProgress * 0.78) - 0.09 * this.sprintBlend + inspX - this.slideBlend * 0.04,
       py - cantAmt * 0.025 - bobY + breathY + pullY + this.recoilPos.y + this.swayY * (1 - this.adsProgress * 0.78) - equipDrop - this.landDip + reloadOffY + 0.035 * this.sprintBlend + inspY - weaponLowerForAction * 0.34,
-      pz + this.recoilPos.z + pullZ + inspZ
+      pz + this.recoilPos.z + pullZ + inspZ - Math.max(0,reloadOffY)*.72
     );
 
     this.root.rotation.set(
@@ -677,6 +681,8 @@ export class WeaponViewmodel {
       this.recoilRot.y + this.swayRotY + pullYaw + 0.68 * this.sprintBlend + reloadRotY + inspRY,
       this.recoilRot.z + this.strafeTilt + reloadRotZ + 0.36 * this.sprintBlend + this.slideBlend * 0.36 - (leanAmount || 0) * 0.14 * (1 - this.mountBlend * 0.25) + cantAmt * 0.62 + inspRZ
     );
+
+    this.armRig.update(this, m, reloadFrac, leftHandBusy, rightHandBusy, breaker);
 
     if (this.muzzleFlashTimer > 0) {
       this.muzzleFlashTimer -= dt;
