@@ -4,7 +4,8 @@
 > 本作是受《使命召唤：现代战争（2019）》“净屋行动”启发的网页端单关写实 CQB FPS，当前为 **公开预览版**，后续视心情不定期更新打磨。
 
 ## 在线游玩
-部署至 GitHub Pages 后直接打开页面即可游玩（无需下载安装）。  
+点击直接在线游玩：**https://ll-first-live.github.io/operation-clean-house-preview/**  
+（无需下载安装，由 GitHub Pages 托管；若尚未生效，请在仓库 `Settings → Pages` 中启用 `main:/docs`。）  
 建议使用 **桌面端 Chromium / Edge / Chrome 浏览器**，获得最佳帧率与鼠标锁定操控体验。
 
 ## 特色内容
@@ -36,3 +37,9 @@ npm run build   # 打包单文件产物至 dist/index.html
 ```
 
 GitHub Pages 发布目录为 `docs/`（`main:/docs`）。
+
+## 开源协议与免责声明
+- **开源协议**：本项目采用 **MIT-NC（MIT Non-Commercial License，非商业开源协议）**，详见 [LICENSE](./LICENSE)。
+  - 允许任何人出于学习、个人游玩、教学及非商业社区交流目的使用、复制、修改与分享源码，但必须保留原作者署名与本协议声明。
+  - **禁止未经书面许可的任何商业用途**（包括付费分发、含广告变现托管或商业打包）。
+- **非官方致敬免责声明**：本作系个人制作的非商业 WebGL 网页技术演示与致敬作品，与 Activision、Infinity Ward 或《Call of Duty / 使命召唤》官方无任何关联、授权或背书关系；场景、光影、音效与几何模型均为程序化生成代码，不包含任何官方商业提取素材。如有版权疑虑请联系仓库作者移除。

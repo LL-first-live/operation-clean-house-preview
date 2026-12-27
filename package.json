@@ -2,6 +2,7 @@
   "name": "vanguard-blackout",
   "version": "1.0.0",
   "private": true,
+  "license": "LicenseRef-MIT-NC",
   "type": "module",
   "description": "VANGUARD: BLACKOUT — 3A Tactical First-Person Shooter",
   "scripts": {
