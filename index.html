@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>使命召唤：净屋行动（公开预览版） // CALL OF DUTY: CLEAN HOUSE [PREVIEW]</title>
+</head>
+<body>
+  <div id="game-container"></div>
+  <div id="fps-counter" class="fps-counter">60 FPS</div>
+
+  <!-- Photorealistic Mouse-Parallax Modern Warfare Lobby Backdrop -->
+  <div id="lobby-backdrop" class="lobby-backdrop hidden">
+    <div id="lobby-bg-play" class="lobby-bg-img active"></div>
+    <div id="lobby-bg-operator" class="lobby-bg-img"></div>
+    <div class="lobby-vignette"></div>
+  </div>
+
+  <!-- Live Storm Rain + Fiery Embers Canvas over CG & Lobby Key Art -->
+  <canvas id="cinema-fx-canvas" class="cinema-fx-canvas"></canvas>
+
+  <!-- In-Game Refractive Helmet Visor Raindrops & Combat Splatter Canvas -->
+  <canvas id="visor-rain-canvas" class="visor-rain-canvas hidden"></canvas>
+
+  <!-- Authentic Panoramic 4-Tube GPNVG-18 Night Vision Goggle Overlay ([N] Key) -->
+  <div id="nvg-overlay" class="nvg-overlay hidden">
+    <div class="nvg-tubes"></div>
+    <div class="nvg-hud-tag">GPNVG-18 // GOING DARK — 红外侧倾激光已启用 [N 切换]</div>
+  </div>
+
+  <!-- Screen FX Overlays -->
+  <div id="fx-damage-vignette"></div>
+  <div id="fx-bullettime-vignette"></div>
+  <div id="fx-kill-flash"></div>
+  <div id="fx-flashbang"></div>
+  <div id="fx-damage-indicator"><div class="dmg-arc"></div></div>
+
+  <!-- 2.39:1 Hollywood Cinema Opening CG Overlay -->
+  <div id="cinema-overlay" class="cinema-overlay hidden">
+    <div id="cg-still-ghost" class="cg-still cg-still-ghost"></div>
+    <div id="cg-still-lobby" class="cg-still cg-still-lobby"></div>
+    <div id="cg-fade-black" class="cg-fade-black"></div>
+    <div class="letterbox-bar lb-top"></div>
+    <div class="letterbox-bar lb-bottom"></div>
+
+    <div id="cg-studio" class="cg-studio hidden">
+      <div class="cg-studio-kicker">TASK FORCE 141 // CAMDEN LONDON</div>
+      <div class="cg-studio-name">OBSIDIAN STUDIO <span class="amber">PRESENTS</span></div>
+    </div>
+
+    <div id="cg-title-slam" class="cg-title-slam hidden">
+      <div class="cg-slam-kicker">CALL OF DUTY</div>
+      <div class="cg-slam-main">使命召唤：<span class="amber">净屋行动</span></div>
+      <div class="cg-slam-sub">OPERATION CLEAN HOUSE // PUBLIC PREVIEW — CAMDEN, LONDON 03:42</div>
+    </div>
+
+    <div id="cg-intel" class="cg-intel"></div>
+    <div id="cg-subtitle" class="cg-subtitle"></div>
+    <div id="cg-skip-hint" class="cg-skip-hint">按 [SPACE] 或点击屏幕跳过开场 CG</div>
+  </div>
+
+  <!-- Minimalist Modern Warfare Realism Tactical HUD (ZERO Arcade Clutter!) -->
+  <div id="hud" class="hidden">
+    <!-- Live Military Radio Comms Subtitle Bar (Bottom-Center Cinema Safe Zone!) -->
+    <div id="radio-comms" class="radio-comms hidden">
+      <div class="rc-head">
+        <span class="rc-dot"></span>
+        <span id="rc-caller">141 指挥频道</span>
+        <div class="rc-wave"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div id="rc-msg" class="rc-msg">保持警戒，逐层清房。</div>
+    </div>
+
+    <!-- Ultra-Clean 1-Line Active Objective Whisper + IED Timer (Top-Left, Zero Clutter!) -->
+    <div id="obj-whisper" class="obj-whisper">
+      <span id="obj-whisper-text">断电潜入，或直接突入 #27 正门</span>
+      <span id="obj-ied-timer" class="obj-ied-timer hidden">IED 00:60</span>
+      <kbd class="obj-tab-hint">TAB 战报</kbd>
+    </div>
+
+    <!-- Collapsible Full Tactical Checklist Drawer (Press/Toggle [TAB]) -->
+    <div id="cqb-objectives" class="cqb-objectives">
+      <div class="cqb-obj-title">净屋行动 // CLEAN HOUSE <span class="cqb-tab-close">[TAB]</span></div>
+      <div class="cqb-obj-item cqb-opt" id="obj-power">◇ 切断总电源（外墙 / B1 地窖）</div>
+      <div class="cqb-obj-item cqb-opt" id="obj-clue1">◇ 检视 1F 厨房加密线索</div>
+      <div class="cqb-obj-item" id="obj-b1">☐ B1 地下酒窖 (<span id="obj-b1-cnt">2</span>)</div>
+      <div class="cqb-obj-item" id="obj-f1">☐ 1F 客厅与厨房 (<span id="obj-f1-cnt">5</span>)</div>
+      <div class="cqb-obj-item" id="obj-f2">☐ 2F 卧室与工坊 (<span id="obj-f2-cnt">6</span>)</div>
+      <div class="cqb-obj-item cqb-opt" id="obj-ied">◇ 拆除 2F 工坊 IED 炸弹</div>
+      <div class="cqb-obj-item" id="obj-f3">☐ 3F 顶楼与天台 (<span id="obj-f3-cnt">7</span>)</div>
+      <div class="cqb-obj-item cqb-opt" id="obj-hostage">◇ 解救 3F 线人（MI5）</div>
+      <div class="cqb-obj-item" id="obj-intel">☐ 截获 3F 加密情报</div>
+    </div>
+
+    <!-- Contextual Door / Breaker / C4 Breach / Intel Prompt -->
+    <div id="interact-prompt" class="interact-prompt hidden"></div>
+
+    <!-- Top Minimalist Single-Line Hairline Compass & Zone Indicator -->
+    <div class="hud-top">
+      <div class="mission-pill">
+        <span class="label" id="hud-zone-label">卡姆登雨巷</span>
+        <span class="value" id="hud-hostiles-stat">残余 20</span>
+      </div>
+      <div class="compass-bar"><span id="hud-compass">N 000°</span></div>
+    </div>
+
+    <!-- Subtle Tactical Event Banner -->
+    <div id="banner-box" class="banner-box hidden">
+      <div class="banner-sub" id="banner-sub">TACTICAL UPDATE</div>
+      <div class="banner-title" id="banner-title">行动：净屋</div>
+    </div>
+
+    <!-- Minimalist Top-Right Tactical Event Log -->
+    <div class="hud-preview-tag">PUBLIC PREVIEW // 公开预览版</div>
+    <div class="hud-top-right">
+      <div id="killfeed" class="killfeed"></div>
+    </div>
+
+    <!-- Clean Tactical Crosshair & Hitmarker -->
+    <div id="crosshair" class="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+    </div>
+    <div id="hitmarker" class="hitmarker">
+      <div class="hm-arm hm-1"></div>
+      <div class="hm-arm hm-2"></div>
+      <div class="hm-arm hm-3"></div>
+      <div class="hm-arm hm-4"></div>
+    </div>
+
+    <!-- Reload / Armor Plate / Intel Decryption Progress Bar -->
+    <div id="reload-ring" class="reload-bar-wrap hidden">
+      <div class="reload-text" id="reload-text">换弹中 // RELOADING</div>
+      <div class="reload-track"><div id="reload-fill" class="reload-fill"></div></div>
+    </div>
+
+    <!-- Subtle Diegetic Status Toast (no arcade score numbers) -->
+    <div id="cod-score-feed" class="cod-score-feed"></div>
+
+    <!-- Minimalist Vitals Card -->
+    <div class="hud-bottom-left">
+      <div class="vitals-card">
+        <div class="vitals-row">
+          <span class="vitals-tag armor-tag">防弹甲 [H]</span>
+          <div class="armor-plates-track">
+            <div class="plate-seg"><div id="plate-seg-1" class="plate-fill"></div></div>
+            <div class="plate-seg"><div id="plate-seg-2" class="plate-fill"></div></div>
+            <div class="plate-seg"><div id="plate-seg-3" class="plate-fill"></div></div>
+          </div>
+          <span class="plate-count" id="val-plates">×3</span>
+        </div>
+        <div class="vitals-row">
+          <span class="vitals-tag hp-tag">生命状态</span>
+          <div class="bar-track bar-lg"><div id="bar-hp" class="bar-fill hp-fill"></div></div>
+          <span class="vitals-num hp-num" id="val-hp">100</span>
+        </div>
+        <div class="stance-line">
+          <span id="hud-stance">姿态: 战术持枪</span>
+          <span class="key-mini">[Z]队友 · [X]威慑 · [B]侧倾 · [L]手电 · [N]夜视 · [G]闪光</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Minimalist Weapon & Tactical Gear Readout -->
+    <div class="hud-bottom-right">
+      <div class="weapon-card">
+        <div class="weapon-header">
+          <div>
+            <div class="weapon-name" id="hud-weapon-name">M4A1-S 幽灵消音</div>
+            <div class="weapon-type" id="hud-weapon-type">消音卡宾步枪 // CQB CARBINE</div>
+          </div>
+          <span class="firemode-badge" id="hud-firemode">AUTO</span>
+        </div>
+        <div class="ammo-display">
+          <span class="ammo-mag" id="hud-mag">30</span>
+          <span class="ammo-sep">/</span>
+          <span class="ammo-reserve" id="hud-reserve">180</span>
+          <div class="tactical-badges">
+            <div class="grenade-box"><span class="grenade-key">[G]</span><span id="hud-grenades">4</span></div>
+            <div class="knife-box" id="pill-light"><span class="grenade-key">[L]</span>灯</div>
+            <div class="knife-box" id="pill-nvg"><span class="grenade-key">[N]</span>NVG</div>
+          </div>
+        </div>
+        <div class="weapon-slots" id="hud-weapon-slots">
+          <div class="slot active" data-slot="0"><span>1</span>M4A1-S</div>
+          <div class="slot" data-slot="1"><span>2</span>MP7-S</div>
+          <div class="slot" data-slot="2"><span>3</span>R870</div>
+          <div class="slot" data-slot="3"><span>4</span>手枪</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MINIMALIST AAA OPERATION CLEAN HOUSE FRONT-END (MW19 / Ready or Not style) -->
+  <div id="menu-screen" class="mw-lobby hidden">
+    <header class="mw-topbar">
+      <div class="mw-brand">
+        <span class="mw-cod-tag">CALL OF DUTY</span>
+        <span class="mw-sep">|</span>
+        <span class="mw-sub-title">净屋行动</span>
+        <span class="preview-pill">公开预览版 · PREVIEW</span>
+      </div>
+      <nav class="mw-nav">
+        <button class="mw-tab active" data-tab="PLAY">行动</button>
+        <button class="mw-tab" data-tab="GUNSMITH">军械</button>
+        <button class="mw-tab" data-tab="OPERATOR">干员</button>
+        <button class="mw-tab" id="btn-menu-settings">设置</button>
+      </nav>
+      <div class="mw-profile-pill">
+        <span class="mw-rank">TF-141</span>
+        <span id="lobby-op-badge">GHOST</span>
+      </div>
+    </header>
+
+    <!-- TAB 1: MINIMALIST VERTICAL COMMAND STACK (ZERO EXPLANATION WALLS) -->
+    <section id="tab-play" class="mw-tab-pane">
+      <div class="mw-left-rail minimal-rail">
+        <div class="mw-section-kicker">CAMDEN TOWN, LONDON · 03:42</div>
+        <h1 class="mw-hero-title">净屋行动</h1>
+        <div class="mw-hero-sub">OPERATION CLEAN HOUSE</div>
+
+        <div class="mw-diff-row">
+          <button class="diff-btn selected" data-diff="STANDARD">写实</button>
+          <button class="diff-btn" data-diff="VETERAN">老兵</button>
+          <button class="diff-btn" data-diff="HARDCORE">硬核</button>
+        </div>
+
+        <button id="btn-deploy" class="mw-deploy-btn">
+          <span class="deploy-main">开始行动</span>
+          <span class="deploy-sub">DEPLOY</span>
+        </button>
+
+        <button id="btn-replay-cg" class="mw-quiet-link">重播实机开场</button>
+        <div class="mw-preview-note">公开预览版 · 不定期随缘更新 // PUBLIC PREVIEW</div>
+      </div>
+
+      <div class="mw-hero-nametag">
+        <div class="nt-unit">TASK FORCE 141</div>
+        <div class="nt-name" id="nt-hero-name">幽灵 // GHOST</div>
+        <div class="nt-loadout" id="nt-hero-loadout">M4A1-S · 黑曜暗影</div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE 3D 360° DARK-STUDIO CAD GUNSMITH -->
+    <section id="tab-gunsmith" class="mw-tab-pane hidden">
+      <div class="mw-left-rail gs-left">
+        <div class="mw-section-kicker">GUNSMITH // 3D 实时改枪台</div>
+        <h2 class="mw-panel-title">CQB 军械装配</h2>
+        <div class="gs-weapon-list" id="gs-weapon-list">
+          <button class="gs-wpn-btn selected" data-wpn="m4a1" data-idx="0"><span>01</span>M4A1-S 幽灵消音<small>消音卡宾</small></button>
+          <button class="gs-wpn-btn" data-wpn="mp7" data-idx="1"><span>02</span>MP7A2-S 暗影消音<small>消音冲锋枪</small></button>
+          <button class="gs-wpn-btn" data-wpn="r870" data-idx="2"><span>03</span>R870 破门霰弹<small>12G 破门</small></button>
+          <button class="gs-wpn-btn" data-wpn="deagle" data-idx="3"><span>04</span>战术手枪 .50<small>备用手枪</small></button>
+        </div>
+      </div>
+
+      <div class="gs-right-panel">
+        <div class="mw-section-kicker">BALLISTICS SPECS</div>
+        <h3 id="gs-wpn-title" class="gs-wpn-title">M4A1-S 幽灵消音</h3>
+        <div id="gs-wpn-code" class="gs-wpn-code">MK18 MOD 1 // SUPPRESSED</div>
+        <div class="gs-stats">
+          <div class="gs-stat-row"><span>近战杀伤</span><div class="gs-bar"><div id="gs-bar-dmg"></div></div></div>
+          <div class="gs-stat-row"><span>射速 RPM</span><div class="gs-bar"><div id="gs-bar-rpm"></div></div></div>
+          <div class="gs-stat-row"><span>穿门穿透</span><div class="gs-bar"><div id="gs-bar-rng"></div></div></div>
+          <div class="gs-stat-row"><span>举枪操控</span><div class="gs-bar"><div id="gs-bar-mob"></div></div></div>
+        </div>
+        <div class="mw-section-kicker" style="margin-top:16px">武器涂装蓝图 // CAMO BLUEPRINT</div>
+        <div class="gs-camo-grid">
+          <button class="camo-btn selected" data-camo="OBSIDIAN"><i style="background:#3e4959"></i>黑曜暗影</button>
+          <button class="camo-btn" data-camo="DESERT"><i style="background:#b59c74"></i>沙漠风暴</button>
+          <button class="camo-btn" data-camo="GOLD"><i style="background:linear-gradient(135deg,#ffe27a,#c98a18)"></i>24K 黄金</button>
+          <button class="camo-btn" data-camo="CYBER"><i style="background:linear-gradient(135deg,#2ee6ff,#194575)"></i>赛博蓝焰</button>
+        </div>
+      </div>
+
+      <div class="gs-drag-hint">⟲ 按住鼠标左键拖动 360° 旋转检视 3D 消音高模武器 · 涂装将同步至净屋实战</div>
+    </section>
+
+    <!-- TAB 3: OPERATOR DOSSIER -->
+    <section id="tab-operator" class="mw-tab-pane hidden">
+      <div class="mw-left-rail">
+        <div class="mw-section-kicker">TASK FORCE 141 // 现役特遣干员档案</div>
+        <h2 class="mw-panel-title">选择出战干员</h2>
+        <div class="op-card-list">
+          <button class="op-card selected" data-op="GHOST">
+            <div class="op-name">幽灵 // GHOST</div>
+            <div class="op-call">LT. SIMON RILEY · 暗影夜战手套 + 骷髅面罩</div>
+          </button>
+          <button class="op-card" data-op="PRICE">
+            <div class="op-name">普莱斯 // PRICE</div>
+            <div class="op-call">CAPT. JOHN PRICE · SAS 橄榄绿战术袖装</div>
+          </button>
+          <button class="op-card" data-op="SOAP">
+            <div class="op-name">肥皂 // SOAP</div>
+            <div class="op-call">SGT. MACTAVISH · 都市深蓝突击袖装</div>
+          </button>
+        </div>
+        <p id="op-bio-text" class="op-bio">141 特遣队王牌夜间渗透干员，标志性骷髅面罩与 GPNVG-18 四目夜视仪，擅长静默室内清房与精准斩首。</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Pause & Settings Modal -->
+  <div id="pause-screen" class="overlay-screen hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">OPERATION PAUSED // 战术暂停</div>
+      <h2 class="modal-title" id="pause-title">净屋行动设置</h2>
+      <div class="settings-grid">
+        <div class="setting-row">
+          <label>鼠标灵敏度 <span id="lbl-sens">1.00</span></label>
+          <input type="range" id="opt-sens" min="0.2" max="2.5" step="0.05" value="1.0" />
+        </div>
+        <div class="setting-row">
+          <label>主音量 <span id="lbl-vol">78%</span></label>
+          <input type="range" id="opt-vol" min="0" max="1" step="0.02" value="0.78" />
+        </div>
+        <div class="setting-row">
+          <label>视野角度 FOV <span id="lbl-fov">82°</span></label>
+          <input type="range" id="opt-fov" min="68" max="108" step="1" value="82" />
+        </div>
+        <div class="setting-row">
+          <label>画面品质预设</label>
+          <div class="preset-btns">
+            <button class="preset-btn" data-quality="MEDIUM">流畅</button>
+            <button class="preset-btn active" data-quality="HIGH">高画质</button>
+            <button class="preset-btn" data-quality="ULTRA">极致 3A</button>
+          </div>
+        </div>
+        <div class="setting-row row-inline">
+          <label for="opt-voice">静默无线电暗号音效（关闭机械人声）</label>
+          <input type="checkbox" id="opt-voice" checked />
+        </div>
+        <div class="setting-row row-inline">
+          <label for="opt-invert">反转 Y 轴视角</label>
+          <input type="checkbox" id="opt-invert" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-resume" class="btn-primary">继续行动 // RESUME</button>
+        <button id="btn-restart" class="btn-secondary">重新突入</button>
+        <button id="btn-mainmenu" class="btn-ghost">返回简报</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tactical After-Action Debrief -->
+  <div id="gameover-screen" class="overlay-screen hidden">
+    <div class="modal-card aar-card">
+      <div class="modal-kicker" id="aar-kicker">TACTICAL DEBRIEF // 净屋行动评估报告</div>
+      <div class="aar-top">
+        <div>
+          <h2 class="modal-title" id="aar-title">行动结束</h2>
+          <div class="aar-sub" id="aar-subtitle">OPERATION CLEAN HOUSE — CAMDEN, LONDON</div>
+        </div>
+        <div class="aar-grade" id="aar-grade">S+</div>
+      </div>
+      <div class="aar-narrative" id="aar-narrative">任务简报生成中...</div>
+      <div class="aar-badges" id="aar-badges"></div>
+      <div class="aar-stats">
+        <div class="stat-box"><span>通关用时</span><strong id="stat-time">00:00</strong></div>
+        <div class="stat-box"><span>肃清敌军</span><strong id="stat-kills">0 / 14</strong></div>
+        <div class="stat-box"><span>精准爆头率</span><strong id="stat-hs">0%</strong></div>
+        <div class="stat-box"><span>弹道命中率</span><strong id="stat-acc">0%</strong></div>
+        <div class="stat-box"><span>穿墙击杀</span><strong id="stat-wallbang">0</strong></div>
+        <div class="stat-box"><span>断电 / 熄灯</span><strong id="stat-dark">未断电</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-redeploy" class="btn-primary">再次突入 // REPLAY</button>
+        <button id="btn-aar-menu" class="btn-secondary">返回任务简报</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
