@@ -4,10 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>使命召唤：净屋行动（公开预览版） // CALL OF DUTY: CLEAN HOUSE [PREVIEW]</title>
+  <meta name="description" content="使命召唤：净屋行动（公开预览版）— 基于 Three.js / WebGL 的网页端单关写实 CQB 战术射击预览版，非商业开源致敬演示。" />
+  <meta property="og:title" content="使命召唤：净屋行动（公开预览版）" />
+  <meta property="og:description" content="基于 Three.js / WebGL 的网页端单关写实 CQB 战术射击预览版（推荐桌面端键鼠游玩，非商业开源致敬演示）。" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23080d14'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23ff9a2e' stroke-width='3'/%3E%3Cline x1='32' y1='6' x2='32' y2='20' stroke='%23ff9a2e' stroke-width='3'/%3E%3Cline x1='32' y1='44' x2='32' y2='58' stroke='%23ff9a2e' stroke-width='3'/%3E%3Cline x1='6' y1='32' x2='20' y2='32' stroke='%23ff9a2e' stroke-width='3'/%3E%3Cline x1='44' y1='32' x2='58' y2='32' stroke='%23ff9a2e' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%2358ff9a'/%3E%3C/svg%3E" />
 </head>
 <body>
   <div id="game-container"></div>
   <div id="fps-counter" class="fps-counter">60 FPS</div>
+  <div id="mobile-hint" class="mobile-hint" role="dialog" aria-label="桌面端游玩提示">
+    <div class="mh-card">
+      <div class="mh-kicker">PUBLIC PREVIEW // 公开预览版提示</div>
+      <div class="mh-title">推荐使用桌面端键鼠游玩</div>
+      <p class="mh-desc">当前预览版基于鼠标锁定（Pointer Lock）与 <code>WASD</code> 操控设计，手机或平板触屏暂不支持完整瞄准射击体验。</p>
+      <button id="mobile-hint-close" class="mh-btn" type="button">继续观摩</button>
+    </div>
+  </div>
 
   <!-- Photorealistic Mouse-Parallax Modern Warfare Lobby Backdrop -->
   <div id="lobby-backdrop" class="lobby-backdrop hidden">

@@ -43,6 +43,51 @@ body.in-game .fps-counter {
 .hidden { display: none !important; }
 .amber { color: var(--amber); }
 
+/* Non-blocking Touch / Mobile Device Notice (hidden on desktop mouse+keyboard devices!) */
+.mobile-hint {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 8, 13, 0.86);
+  backdrop-filter: blur(8px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mobile-hint { display: none !important; }
+}
+.mh-card {
+  max-width: 340px;
+  width: 100%;
+  background: var(--bg-panel);
+  border: 1px solid rgba(255, 154, 46, 0.42);
+  border-top: 3px solid var(--amber);
+  padding: 20px 22px;
+  text-align: center;
+}
+.mh-kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  color: var(--amber-hot);
+  margin-bottom: 6px;
+}
+.mh-title { font-size: 18px; font-weight: 800; margin-bottom: 10px; color: #f4f7fa; }
+.mh-desc { font-size: 12.5px; line-height: 1.6; color: var(--text-dim); margin-bottom: 16px; }
+.mh-desc code { font-family: var(--font-mono); color: var(--cyan); background: rgba(46, 230, 255, 0.12); padding: 1px 4px; }
+.mh-btn {
+  padding: 9px 22px;
+  background: rgba(255, 154, 46, 0.92);
+  border: none;
+  color: #090d12;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  cursor: pointer;
+}
+
 /* ===== LIVE 3D ALLEY LEFT-EDGE READABILITY SCRIM (ZERO FAKE STATIC JPGs!) ===== */
 .lobby-backdrop {
   position: fixed;

@@ -1,10 +1,10 @@
 {
-  "name": "vanguard-blackout",
+  "name": "operation-clean-house-preview",
   "version": "1.0.0",
   "private": true,
   "license": "LicenseRef-MIT-NC",
   "type": "module",
-  "description": "VANGUARD: BLACKOUT — 3A Tactical First-Person Shooter",
+  "description": "Operation Clean House (Public Preview) — Browser CQB Tactical FPS built with Three.js",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "vite build",
