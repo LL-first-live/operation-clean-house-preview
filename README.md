@@ -1,65 +1,96 @@
-# 使命召唤：净屋行动（公开预览版）
+# Operation Clean House · Public Preview
 
-> **PUBLIC PREVIEW // 公开预览版**  
-> 本作是受《使命召唤：现代战争（2019）》“净屋行动”启发的网页端单关写实 CQB FPS，当前为 **公开预览版**，后续视心情不定期更新打磨。
+A single-mission browser FPS set in a London townhouse on a rainy night. Cut the power, enter through the cellar or take the front door. The route changes what happens inside. You will need to identify threats, protect civilians and decide when to hold fire.
 
-## 在线游玩
-点击直接在线游玩：**https://ll-first-live.github.io/operation-clean-house-preview/**  
-（无需下载安装，由 GitHub Pages 托管；若尚未生效，请在仓库 `Settings → Pages` 中启用 `main:/docs`。）  
-建议使用 **桌面端 Chromium / Edge / Chrome 浏览器**，获得最佳帧率与鼠标锁定操控体验。
+**[Play the published preview](https://ll-first-live.github.io/operation-clean-house-preview/)** · [Try the first code lesson](examples/witness-clock/README.md) · [Report an issue](https://github.com/LL-first-live/operation-clean-house-preview/issues)
 
-## 特色内容
-- **三层乔治亚联排安全屋 + 地下酒窖 + 暴雨天台**：支持断电夜视潜入（外墙 / B1 配电箱）、东侧地窖天井绕后、正门强攻多路线突入
-- **写实低干扰 HUD**：无雷达透视、无浮空血条/平民标记，`[TAB]` 可随时呼出/收起战报清单
-- **战术博弈与三幕剧情**：
-  - `1F` 厨房中岛破损手机线索（预警 `2F` 工坊门框绊雷）
-  - `2F` 卧室受惊住户情报 + 工坊 IED 60 秒倒计时拆弹
-  - `3F` 人质夹室 5 秒限时对峙解救 MI5 线人，影响终局解密速度与 4 种战后评价结局
+> **Preview language** — The current game uses Chinese menus and subtitles. This README and the teaching example are in English. For the preview, use a desktop browser with WebGL, a keyboard and a mouse.
 
-## 常用键位
-| 按键 | 功能 |
-| :--- | :--- |
-| `WASD` / `Shift` / `C` | 移动 / 冲刺 / 下蹲（冲刺+蹲触发滑铲） |
-| `鼠标左键` / `右键` | 射击 / 精确瞄准 |
-| `Q` / `E` | 左右探头（靠近门/配电箱/线索/炸弹时 `E` 交互） |
-| `F` | 猛力踹门 / 近战 |
-| `G` | M84 闪光弹（门缝状态下低手滚闪） |
-| `L` / `N` | 枪载阴影手电 / GPNVG-18 四目夜视仪 |
-| `Z` / `X` | 向远程队友询问当前区域情报 / 战术威慑缴械 |
-| 蹲下后按住 `Shift` | 低姿缓步，降低脚步声 |
-| 静止瞄准时按住 `Shift` | 屏息稳枪，最长约三秒，松开恢复 |
-| `B` / `H` / `R` | 侧倾激光瞄准 / 插入防弹甲 / 换弹 |
-| `1–4` / `TAB` / `ESC` | 切枪 / 战报抽屉 / 暂停与设置 |
+## Solo infiltration · P5.1
 
-## 特工 007 · 单人潜入
+This branch sends you into the house alone. Your two teammates stay on the radio. Press `Z` for a situation report and `Tab` to read your objectives. The pause menu lets you disable English voice lines while keeping Chinese subtitles. The three difficulty presets change enemy perception, reaction time and use of cover.
 
-007 是本作的行动呼号。你独自进入安全屋，普莱斯和加兹只通过无线电联络。按 `Z` 询问当前区域，按 `TAB` 复查行动记录。英文配音可在暂停设置中关闭，中文字幕保留。写实、老兵、硬核三档会改变敌人视野、听觉、反应和掩体节奏。
+The optional house investigation takes you through the kitchen, cellar and study in any order. The case code changes each run. Enter digits to try a combination, press `Backspace` to correct it or `E` to leave the case. Completing the investigation gives you an additional decision at the final terminal.
 
-可选调查「空白一栏」涉及厨房、酒窖和书房。线索可以按任意顺序获取，暗盒密码每局重新生成。用数字键输入，退格修改，按 `E` 退出。调查完成后，顶楼终端提供两种不同的处理方式。调查不影响原有通关条件。
+To cut the power, get close to a breaker on the porch or in the cellar, aim at the handle and hold `E`. Releasing early, turning away or stepping back cancels the action. Night vision switches on when the circuit opens.
 
-## P5.1 第一人称交互
+## Start here
 
-靠近门廊外墙或 B1 的配电箱，对准横向闸柄并按住 `E`。在闸柄落到底之前松键、退远或转身会取消断电。断电后会自动切换夜视。拉闸期间暂停换枪、射击和换弹。
+Open the preview and press `Space` to skip the introduction. Select **DEPLOY** at the bottom of the briefing panel. Click inside the game to capture the mouse. Press `Esc` to pause and release it.
 
-M4A1-S 的双手与其他武器的拉闸手臂使用本项目原创的 `src/assets/fps/arms.glb`。两侧各有独立腕部、袖筒和五指骨骼。模型由 `scripts/make_arms.mjs` 在本地生成，材质和动作在运行时应用。原始几何、生成脚本与游戏同属本仓库 MIT-NC 许可。构建会把模型内联到 HTML，离线游玩无需额外下载。
+There is no radar or floating health display. Use `Tab` to check your objectives. In the kitchen, look for a damaged phone before heading upstairs.
 
-## 本地开发
-```bash
-npm install
-npm run dev     # 启动本地开发服务
-node scripts/make_arms.mjs           # 可选，重新生成原创手臂 GLB
-node scripts/audit_level.mjs         # 关卡几何和可达性
-node scripts/audit_interactions.mjs  # 骨骼、蒙皮、拉闸、难度和暗线
-npm run build   # 打包单文件产物至 dist/index.html
+| Input | Action |
+| --- | --- |
+| `W A S D` · `Shift` · `C` | Move, sprint, crouch |
+| Mouse · Left / right button | Look, fire, aim |
+| `Q` · `E` | Lean left or right. Nearby interactions take priority on `E`. |
+| Hold `Shift` | Move quietly when crouched or steady your aim when stationary |
+| `L` · `N` | Toggle the flashlight or night vision |
+| `Z` · `X` | Request a radio update or challenge a suspect |
+| `F` · `G` | Breach or use melee, throw a flashbang |
+| `1–4` · `R` · `H` | Select a weapon, reload, replace armour |
+| `B` · `Tab` · `Esc` | Toggle canted aim, view objectives, pause |
+
+## Lesson 01 · Witness Clock
+
+**If you open a door and look away, what can you honestly say you saw?**
+
+[Witness Clock](examples/witness-clock/) is a small JavaScript example from a separate prototype. It keeps three things apart — the action you chose, the event that happened and the evidence you witnessed. It runs independently of the game.
+
+With Node.js 22 or newer, run this from the repository root. The example needs no package installation.
+
+```sh
+node examples/witness-clock/test.mjs
 ```
 
-GitHub Pages 发布目录为 `docs/`（`main:/docs`）。
+The tests cover 100 action timelines, five equipment events and a comparison between witnessed and unwitnessed outcomes. [Read the walkthrough](examples/witness-clock/README.md) or [inspect the timing code](examples/witness-clock/witness.mjs).
 
-## 开源协议与免责声明
-- **开源协议**：本项目采用 **MIT-NC（MIT Non-Commercial License，非商业开源协议）**，详见 [LICENSE](./LICENSE)。
-  - 允许任何人出于学习、个人游玩、教学及非商业社区交流目的使用、复制、修改与分享源码，但必须保留原作者署名与本协议声明。
-  - **禁止未经书面许可的任何商业用途**（包括付费分发、含广告变现托管或商业打包）。
-- **非官方致敬免责声明**：本作系个人制作的非商业 WebGL 网页技术演示与致敬作品，与 Activision、Infinity Ward 或《Call of Duty / 使命召唤》官方无任何关联、授权或背书关系；场景和几何模型为原创程序化资产，音效使用 Web Audio 合成，英语短对白由 Sound 生成并经过剪辑，不包含官方商业提取素材。如有版权疑虑请联系仓库作者移除。
+## Run the game locally
 
-## 反馈与更新说明
-当前版本为 **公开预览版（Public Preview）**，作者会不定期随缘维护与打磨。游玩时如遇到穿模、卡顿、按键异常或有玩法建议，欢迎直接在仓库 **Issues** 留言反馈（附带浏览器型号与大致楼层/位置更方便排查）。
+The game uses Three.js, Vite and the Web Audio API. The production build in [docs/index.html](docs/index.html) is a single self-contained HTML file. You can download it and open it directly.
+
+For development, install Node.js 22 or newer and run these commands from a local checkout.
+
+```sh
+npm ci
+npm run dev
+```
+
+To check level geometry and build the preview, run the following commands separately.
+
+```sh
+node scripts/audit_level.mjs
+node scripts/audit_interactions.mjs
+npm run build
+```
+
+The optional `node scripts/make_arms.mjs` step regenerates the [original first-person arm model](src/assets/fps/arms.glb). The build embeds the model and audio so they remain available offline.
+
+Vite writes `dist/index.html`. GitHub Pages serves the checked-in `docs/` directory on `main`. After verifying a build in a browser, copy the new HTML file into `docs/` before publishing.
+
+| If you want to study… | Start with… |
+| --- | --- |
+| Frame timing, input and mission states | [Game.js](src/game/Game.js) |
+| Doors, geometry and visibility checks | [SafehouseArena.js](src/world/SafehouseArena.js) |
+| Resolution scaling and post-processing | [Renderer.js](src/engine/Renderer.js) |
+| Synthesised sound and spatial audio | [AudioEngine.js](src/engine/AudioEngine.js) |
+| Level reachability | [audit_level.mjs](scripts/audit_level.mjs) |
+
+When reporting a bug, include your browser, the room or floor, the route you took and what you expected to happen.
+
+## A note from the next project
+
+> At 3:42 a.m., someone knocks twice.<br>
+> You knock once to let them know you’re awake.<br>
+> Under your bed, someone knocks once, too.
+
+A separate English-language horror project is in pre-production. The public preview remains a separate single mission.
+
+## Licence and attribution
+
+Copyright © 2026 LL-first-live. The project’s original code and documentation are available under the [MIT + NO CLAUDE License, version 1.0](LICENSE) (`LicenseRef-MITNC-1.0`). This is a custom source-available licence. It permits commercial use by non-excluded recipients subject to its full terms, including notice and redistribution requirements. See Section 2 for the exclusions and the independent-user provision.
+
+Third-party components retain their own licences. The [Three.js notice](THIRD_PARTY_NOTICES.md) also accompanies the offline build.
+
+This independent, unofficial fan-made technical preview was inspired by the “Clean House” mission in *Call of Duty: Modern Warfare* (2019). It is unaffiliated with Activision, Infinity Ward and their partners. The project licence grants no rights to third-party names, trademarks or other protected material.
