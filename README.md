@@ -2,9 +2,17 @@
 
 A single-mission browser FPS set in a London townhouse on a rainy night. Cut the power, enter through the cellar or take the front door. The route changes what happens inside. You will need to identify threats, protect civilians and decide when to hold fire.
 
-**[Play the preview](https://ll-first-live.github.io/operation-clean-house-preview/)** · [Try the first code lesson](examples/witness-clock/README.md) · [Report an issue](https://github.com/LL-first-live/operation-clean-house-preview/issues)
+**[Play the published preview](https://ll-first-live.github.io/operation-clean-house-preview/)** · [Try the first code lesson](examples/witness-clock/README.md) · [Report an issue](https://github.com/LL-first-live/operation-clean-house-preview/issues)
 
 > **Preview language** — The current game uses Chinese menus and subtitles. This README and the teaching example are in English. For the preview, use a desktop browser with WebGL, a keyboard and a mouse.
+
+## Solo infiltration · P5.1
+
+This branch sends you into the house alone. Your two teammates stay on the radio. Press `Z` for a situation report and `Tab` to read your objectives. The pause menu lets you disable English voice lines while keeping Chinese subtitles. The three difficulty presets change enemy perception, reaction time and use of cover.
+
+The optional house investigation takes you through the kitchen, cellar and study in any order. The case code changes each run. Enter digits to try a combination, press `Backspace` to correct it or `E` to leave the case. Completing the investigation gives you an additional decision at the final terminal.
+
+To cut the power, get close to a breaker on the porch or in the cellar, aim at the handle and hold `E`. Releasing early, turning away or stepping back cancels the action. Night vision switches on when the circuit opens.
 
 ## Start here
 
@@ -17,8 +25,9 @@ There is no radar or floating health display. Use `Tab` to check your objectives
 | `W A S D` · `Shift` · `C` | Move, sprint, crouch |
 | Mouse · Left / right button | Look, fire, aim |
 | `Q` · `E` | Lean left or right. Nearby interactions take priority on `E`. |
+| Hold `Shift` | Move quietly when crouched or steady your aim when stationary |
 | `L` · `N` | Toggle the flashlight or night vision |
-| `Z` · `X` | Signal the team or challenge a suspect |
+| `Z` · `X` | Request a radio update or challenge a suspect |
 | `F` · `G` | Breach or use melee, throw a flashbang |
 | `1–4` · `R` · `H` | Select a weapon, reload, replace armour |
 | `B` · `Tab` · `Esc` | Toggle canted aim, view objectives, pause |
@@ -52,8 +61,11 @@ To check level geometry and build the preview, run the following commands separa
 
 ```sh
 node scripts/audit_level.mjs
+node scripts/audit_interactions.mjs
 npm run build
 ```
+
+The optional `node scripts/make_arms.mjs` step regenerates the [original first-person arm model](src/assets/fps/arms.glb). The build embeds the model and audio so they remain available offline.
 
 Vite writes `dist/index.html`. GitHub Pages serves the checked-in `docs/` directory on `main`. After verifying a build in a browser, copy the new HTML file into `docs/` before publishing.
 
@@ -73,7 +85,7 @@ When reporting a bug, include your browser, the room or floor, the route you too
 > You knock once to let them know you’re awake.<br>
 > Under your bed, someone knocks once, too.
 
-A separate English-language horror project is in pre-production. The preview above is the original single mission.
+A separate English-language horror project is in pre-production. The public preview remains a separate single mission.
 
 ## Licence and attribution
 

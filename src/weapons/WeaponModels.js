@@ -152,9 +152,9 @@ export const WEAPON_CAMOS = {
 export const OPERATORS = {
   GHOST: {
     id: 'GHOST',
-    name: '幽灵 // GHOST',
-    callsign: 'LT. SIMON "GHOST" RILEY',
-    bio: '141 特遣队王牌侦察与渗透指挥官，标志性骷髅面罩与四目全景夜视仪，擅长夜间突袭与精确斩首。',
+    name: '暗影',
+    callsign: '007',
+    bio: '特工 007 独自入屋。普莱斯与加兹在屋外值守，只通过无线电联络。着装不影响武器性能。',
     sleeveColor: 0x3f4956,
     gloveColor: 0x2a313c,
     nvgColor: 0x36ff9a,
@@ -163,9 +163,9 @@ export const OPERATORS = {
   },
   PRICE: {
     id: 'PRICE',
-    name: '普莱斯 // PRICE',
-    callsign: 'CAPT. JOHN PRICE',
-    bio: '141 特遣队传奇指挥官，"Bravo Six, Going Dark"——精通全域战术调度与空中火力协调。',
+    name: '苔原',
+    callsign: '007',
+    bio: '特工 007 独自入屋。普莱斯与加兹在屋外值守，只通过无线电联络。着装不影响武器性能。',
     sleeveColor: 0x454f3d,
     gloveColor: 0x3c3329,
     nvgColor: 0x2ee6ff,
@@ -174,9 +174,9 @@ export const OPERATORS = {
   },
   SOAP: {
     id: 'SOAP',
-    name: '肥皂 // SOAP',
-    callsign: 'SGT. JOHNNY "SOAP" MACTAVISH',
-    bio: '爆破与近距突击专家，极速滑铲与近战军刀处决大师，正面破点撕裂敌阵的尖刀。',
+    name: '深海',
+    callsign: '007',
+    bio: '特工 007 独自入屋。普莱斯与加兹在屋外值守，只通过无线电联络。着装不影响武器性能。',
     sleeveColor: 0x2d3c4e,
     gloveColor: 0x252c36,
     nvgColor: 0xff9a2e,
@@ -454,13 +454,49 @@ function attachHands(group, mats, lPos, rPos, lRot = [0.1, 0.3, 0.25], rRot = [0
 export function buildCAD_M4A1(mats) {
   const g = new THREE.Group();
 
+  // These profiles specify signed local Z, whereas the shared helper consumes -Z.
+  const m4Profile = (points, width, bevel) => {
+    const geo = extrudeSideProfile(points.map(([z,y]) => [-z,y]), width, bevel);
+    // Keep brushing and polymer grain in physical scale on both face and bevel.
+    const {position, normal, uv} = geo.attributes;
+    for (let i=0; i<position.count; i++) {
+      const x = Math.abs(normal.getX(i)), y = Math.abs(normal.getY(i)), z = Math.abs(normal.getZ(i));
+      const u = z > Math.max(x,y) ? position.getX(i) : position.getZ(i);
+      const v = y > Math.max(x,z) ? position.getX(i) : position.getY(i);
+      uv.setXY(i, u * 4.6, v * 4.6);
+    }
+    return geo;
+  };
+  const finish = new THREE.MeshStandardMaterial({ color:0x494e51, metalness:.54, roughness:.44 });
+  const rubber = new THREE.MeshStandardMaterial({
+    color:0x262c30, roughness:.74, normalMap:mats.polymer.normalMap, normalScale:new THREE.Vector2(.13,.13),
+  });
+
   // Beveled Extruded AR-15 Upper + Lower Receiver Profile!
-  const receiverGeo = extrudeSideProfile([
+  const receiverGeo = m4Profile([
     [-0.12, 0.058], [0.14, 0.058], [0.145, 0.008], [0.105, -0.005],
     [0.085, -0.042], [-0.01, -0.042], [-0.025, -0.052], [-0.095, -0.052],
     [-0.115, 0.004], [-0.125, 0.03],
   ], 0.044, 0.0035);
   addMesh(g, receiverGeo, mats.metal);
+  // Recessed left-side identity plate. All markings are original.
+  if (typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 384;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle='#1e2326';
+    ctx.fillRect(0,0,384,128);
+    ctx.fillStyle='#aaa995';
+    ctx.font='bold 38px monospace';
+    ctx.fillText('MK 04   /   27',14,53);
+    ctx.font='24px monospace';
+    ctx.fillText('CW  0317   •   04-B',14,101);
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const label = new THREE.MeshStandardMaterial({map, roughness:.64});
+    addMesh(g,new THREE.PlaneGeometry(.074,.0247),label,-.0257,.009,-.012,0,-Math.PI/2);
+  }
 
   // Brass deflector, forward assist plunger, ejection port dust cover & selector switch
   addMesh(g, new RoundedBoxGeometry(0.014, 0.016, 0.026, 2, 0.003), mats.darkMetal, 0.026, 0.032, 0.055);
@@ -506,27 +542,33 @@ export function buildCAD_M4A1(mats) {
   g.add(wLight);
 
   // Extruded Contoured Ergonomic Pistol Grip + Trigger Guard + Curved Trigger
-  const gripGeo = extrudeSideProfile([
+  const gripGeo = m4Profile([
     [0.048, -0.038], [0.092, -0.038], [0.118, -0.128], [0.072, -0.135],
     [0.065, -0.095], [0.058, -0.070],
   ], 0.030, 0.004);
-  addMesh(g, gripGeo, mats.polymer);
+  addMesh(g, gripGeo, rubber);
   // Trigger guard & curved trigger
   addMesh(g, new RoundedBoxGeometry(0.016, 0.006, 0.056, 2, 0.0015), mats.darkMetal, 0, -0.064, 0.025);
   addMesh(g, new THREE.CapsuleGeometry(0.003, 0.018, 4, 6), mats.chrome, 0, -0.048, 0.036, 0.35);
 
   // Sculpted Crane Buttstock + Buffer Tube
   addMesh(g, new THREE.CylinderGeometry(0.019, 0.019, 0.22, 16), mats.darkMetal, 0, 0.028, 0.23, Math.PI / 2);
-  const stockGeo = extrudeSideProfile([
+  const stockGeo = m4Profile([
     [0.18, 0.052], [0.33, 0.054], [0.34, -0.064], [0.29, -0.062], [0.17, 0.005],
   ], 0.042, 0.005);
-  addMesh(g, stockGeo, mats.tanAnodized);
+  addMesh(g, stockGeo, rubber);
+  addMesh(g, new RoundedBoxGeometry(.050,.028,.126,2,.008), rubber,0,.041,.252);
+  for(const side of [-1,1]) {
+    addMesh(g, new RoundedBoxGeometry(.006,.027,.091,1,.002), finish,side*.022,.006,.271);
+    for(let i=0;i<5;i++)
+      addMesh(g,new RoundedBoxGeometry(.004,.022,.006,1,.001),rubber,side*.025,.006,.246+i*.014,-.28);
+  }
 
   // Angled Tactical Foregrip (Magpul AFG)
-  const afgGeo = extrudeSideProfile([
+  const afgGeo = m4Profile([
     [-0.19, -0.004], [-0.29, -0.004], [-0.30, -0.036], [-0.23, -0.044], [-0.18, -0.020],
   ], 0.032, 0.0035);
-  addMesh(g, afgGeo, mats.tanAnodized);
+  addMesh(g, afgGeo, rubber);
 
   // Precision Chamfered-Arch EOTech EXPS3 Holographic Sight (sleek curved hood, side buttons, multi-coated lens!)
   const optic = new THREE.Group();
@@ -538,6 +580,23 @@ export function buildCAD_M4A1(mats) {
   addMesh(optic, new RoundedBoxGeometry(0.009, 0.036, 0.056, 3, 0.003), mats.darkMetal, -0.024, -0.002, -0.006);
   addMesh(optic, new RoundedBoxGeometry(0.009, 0.036, 0.056, 3, 0.003), mats.darkMetal, 0.024, -0.002, -0.006);
   addMesh(optic, new RoundedBoxGeometry(0.044, 0.007, 0.046, 2, 0.003), mats.tanAnodized, 0, 0.041, -0.010);
+  // Recessed side adjuster, protective battery cap, twin locking screws.
+  addMesh(optic,new RoundedBoxGeometry(.007,.026,.048,2,.003),finish,-.029,-.002,-.006);
+  for (const z of [-.020,.007]) {
+    addMesh(optic,new THREE.CylinderGeometry(.0055,.0055,.004,12),mats.darkMetal,-.033,-.002,z,0,0,Math.PI/2);
+    addMesh(optic,new THREE.BoxGeometry(.001,.0013,.007),finish,-.035,-.002,z,.5);
+  }
+  for (const x of [-.013,.013]) {
+    addMesh(optic,new THREE.CylinderGeometry(.0045,.0045,.005,12),finish,x,-.026,.044,Math.PI/2);
+    addMesh(optic,new THREE.BoxGeometry(.006,.0013,.001),mats.darkMetal,x,-.026,.047,0,0,.77);
+  }
+  addMesh(g,new RoundedBoxGeometry(.008,.013,.184,2,.002),finish,-.023,.034,.014);
+  for(let i=0;i<9;i++) {
+    addMesh(g,new THREE.BoxGeometry(.003,.011,.003),mats.darkMetal,-.027,.034,.09-i*.007);
+  }
+  for(const z of [.098,-.085]) {
+    addMesh(g,new THREE.CylinderGeometry(.0058,.0058,.006,12),finish,-.025,-.002,z,0,0,Math.PI/2);
+  }
   // Front battery housing + side brightness tactile buttons
   addMesh(optic, new THREE.CylinderGeometry(0.011, 0.011, 0.038, 16), mats.tanAnodized, 0, -0.014, -0.044, 0, 0, Math.PI / 2);
   addMesh(optic, new THREE.CylinderGeometry(0.004, 0.004, 0.006, 10), mats.chrome, -0.028, -0.006, 0.012, 0, 0, Math.PI / 2);
@@ -568,11 +627,17 @@ export function buildCAD_M4A1(mats) {
   // Curved Windowed PMAG Magazine with visible brass cartridges inside!
   const mag = new THREE.Group();
   mag.position.set(0, -0.105, -0.055);
-  const magGeo = extrudeSideProfile([
+  const magGeo = m4Profile([
     [-0.032, 0.075], [0.030, 0.075], [0.022, -0.01], [0.006, -0.075],
     [-0.054, -0.068], [-0.038, -0.005],
   ], 0.026, 0.003);
-  addMesh(mag, magGeo, mats.tanAnodized);
+  addMesh(mag, magGeo, rubber);
+  for(const side of [-1,1]) {
+    for(const z of [-.033,.009])
+      addMesh(mag,new RoundedBoxGeometry(.004,.11,.006,1,.001),rubber,side*.016,-.008,z,.21);
+    for(const y of [-.055,-.033,.024])
+      addMesh(mag,new RoundedBoxGeometry(.005,.005,.054,1,.001),finish,side*.016,y,-.011+y*.21);
+  }
   // Ammo window showing golden 5.56 brass rounds (depletes dynamically as rounds are fired!)
   addMesh(mag, new RoundedBoxGeometry(0.028, 0.046, 0.016, 1, 0.001), mats.darkMetal, 0, -0.012, -0.004, -0.18);
   const magBullets = [];
@@ -589,7 +654,9 @@ export function buildCAD_M4A1(mats) {
   mergeGroupMeshes(g, new Set([bolt, mag, flash, arms.lHand, arms.rHand, irLaser]));
   mergeGroupMeshes(mag, new Set(magBullets));
 
-  return { group: g, mag, magBasePos: mag.position.clone(), magBullets, bolt, boltBaseZ: bolt.position.z, suppressorMat, holoMat, flash, arms, irLaser, ejectPos: new THREE.Vector3(0.046, 0.03, -0.01) };
+  const supportWrist = new THREE.Vector3(-.084,-.034,-.222);
+  const firingWrist = new THREE.Vector3(.034,-.090,.158);
+  return { group: g, supportWrist, firingWrist, mag, magBasePos: mag.position.clone(), magBullets, bolt, boltBaseZ: bolt.position.z, suppressorMat, holoMat, flash, arms, irLaser, ejectPos: new THREE.Vector3(0.046, 0.03, -0.01) };
 }
 
 // =========================================================================

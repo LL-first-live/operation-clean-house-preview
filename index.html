@@ -171,7 +171,7 @@ THE SOFTWARE.
     <div class="letterbox-bar lb-bottom"></div>
 
     <div id="cg-studio" class="cg-studio hidden">
-      <div class="cg-studio-kicker">TASK FORCE 141 // CAMDEN LONDON</div>
+      <div class="cg-studio-kicker">SOLO // CAMDEN LONDON</div>
       <div class="cg-studio-name">OBSIDIAN STUDIO <span class="amber">PRESENTS</span></div>
     </div>
 
@@ -191,7 +191,7 @@ THE SOFTWARE.
     <div id="radio-comms" class="radio-comms hidden">
       <div class="rc-head">
         <span class="rc-dot"></span>
-        <span id="rc-caller">141 指挥频道</span>
+        <span id="rc-caller">行动指挥频道</span>
         <div class="rc-wave"><i></i><i></i><i></i><i></i><i></i></div>
       </div>
       <div id="rc-msg" class="rc-msg">保持警戒，逐层清房。</div>
@@ -216,6 +216,8 @@ THE SOFTWARE.
       <div class="cqb-obj-item" id="obj-f3">☐ 3F 顶楼与天台 (<span id="obj-f3-cnt">7</span>)</div>
       <div class="cqb-obj-item cqb-opt" id="obj-hostage">◇ 解救 3F 线人（MI5）</div>
       <div class="cqb-obj-item" id="obj-intel">☐ 截获 3F 加密情报</div>
+      <div id="case-journal" class="cqb-obj-tip hidden"></div>
+      <div class="cqb-obj-tip">[Z] 呼叫无线电　[C] 蹲下后按 Shift 缓步<br>静止瞄准时按住 Shift 屏息　[Q/E] 探头</div>
     </div>
 
     <!-- Contextual Door / Breaker / C4 Breach / Intel Prompt -->
@@ -285,7 +287,7 @@ THE SOFTWARE.
         </div>
         <div class="stance-line">
           <span id="hud-stance">姿态: 战术持枪</span>
-          <span class="key-mini">[Z]队友 · [X]威慑 · [B]侧倾 · [L]手电 · [N]夜视 · [G]闪光</span>
+          <span class="key-mini">[Z]联络 · [X]威慑 · [B]侧倾 · [L]手电 · [N]夜视 · [G]闪光</span>
         </div>
       </div>
     </div>
@@ -332,12 +334,12 @@ THE SOFTWARE.
       <nav class="mw-nav">
         <button class="mw-tab active" data-tab="PLAY">行动</button>
         <button class="mw-tab" data-tab="GUNSMITH">军械</button>
-        <button class="mw-tab" data-tab="OPERATOR">干员</button>
+        <button class="mw-tab" data-tab="OPERATOR">着装</button>
         <button class="mw-tab" id="btn-menu-settings">设置</button>
       </nav>
       <div class="mw-profile-pill">
-        <span class="mw-rank">TF-141</span>
-        <span id="lobby-op-badge">GHOST</span>
+        <span class="mw-rank">特工</span>
+        <span id="lobby-op-badge">007</span>
       </div>
     </header>
 
@@ -349,23 +351,24 @@ THE SOFTWARE.
         <div class="mw-hero-sub">OPERATION CLEAN HOUSE</div>
 
         <div class="mw-diff-row">
-          <button class="diff-btn selected" data-diff="STANDARD">写实</button>
+          <button class="diff-btn selected" data-diff="STANDARD" aria-pressed="true">写实</button>
           <button class="diff-btn" data-diff="VETERAN">老兵</button>
           <button class="diff-btn" data-diff="HARDCORE">硬核</button>
         </div>
 
+        <div id="difficulty-note" aria-live="polite">警觉较慢，掩体外停留更久。适合第一次潜入。</div>
         <button id="btn-deploy" class="mw-deploy-btn">
-          <span class="deploy-main">开始行动</span>
+          <span class="deploy-main">单人潜入</span>
           <span class="deploy-sub">DEPLOY</span>
         </button>
 
         <button id="btn-replay-cg" class="mw-quiet-link">重播实机开场</button>
-        <div class="mw-preview-note">公开预览版 · 不定期随缘更新 // PUBLIC PREVIEW</div>
+        <div class="mw-preview-note">[Z] 无线电　·　[TAB] 任务与线索</div>
       </div>
 
       <div class="mw-hero-nametag">
-        <div class="nt-unit">TASK FORCE 141</div>
-        <div class="nt-name" id="nt-hero-name">幽灵 // GHOST</div>
+        <div class="nt-unit">单人潜入　/　双路无线电</div>
+        <div class="nt-name" id="nt-hero-name">特工 007 · 暗影</div>
         <div class="nt-loadout" id="nt-hero-loadout">M4A1-S · 黑曜暗影</div>
       </div>
     </section>
@@ -408,23 +411,23 @@ THE SOFTWARE.
     <!-- TAB 3: OPERATOR DOSSIER -->
     <section id="tab-operator" class="mw-tab-pane hidden">
       <div class="mw-left-rail">
-        <div class="mw-section-kicker">TASK FORCE 141 // 现役特遣干员档案</div>
-        <h2 class="mw-panel-title">选择出战干员</h2>
+        <div class="mw-section-kicker">特工 007 // 单人行动</div>
+        <h2 class="mw-panel-title">选择行动着装</h2>
         <div class="op-card-list">
           <button class="op-card selected" data-op="GHOST">
-            <div class="op-name">幽灵 // GHOST</div>
-            <div class="op-call">LT. SIMON RILEY · 暗影夜战手套 + 骷髅面罩</div>
+            <div class="op-name">暗影</div>
+            <div class="op-call">石墨灰 · 夜间潜入</div>
           </button>
           <button class="op-card" data-op="PRICE">
-            <div class="op-name">普莱斯 // PRICE</div>
-            <div class="op-call">CAPT. JOHN PRICE · SAS 橄榄绿战术袖装</div>
+            <div class="op-name">苔原</div>
+            <div class="op-call">橄榄绿 · 野战袖装</div>
           </button>
           <button class="op-card" data-op="SOAP">
-            <div class="op-name">肥皂 // SOAP</div>
-            <div class="op-call">SGT. MACTAVISH · 都市深蓝突击袖装</div>
+            <div class="op-name">深海</div>
+            <div class="op-call">深蓝色 · 都市行动</div>
           </button>
         </div>
-        <p id="op-bio-text" class="op-bio">141 特遣队王牌夜间渗透干员，标志性骷髅面罩与 GPNVG-18 四目夜视仪，擅长静默室内清房与精准斩首。</p>
+        <p id="op-bio-text" class="op-bio">特工 007 独自入屋。普莱斯与加兹在屋外值守，只通过无线电联络。</p>
       </div>
     </section>
   </div>
@@ -456,7 +459,7 @@ THE SOFTWARE.
           </div>
         </div>
         <div class="setting-row row-inline">
-          <label for="opt-voice">静默无线电暗号音效（关闭机械人声）</label>
+          <label for="opt-voice">英语无线电语音与提示音（保留中文字幕）</label>
           <input type="checkbox" id="opt-voice" checked />
         </div>
         <div class="setting-row row-inline">

@@ -371,6 +371,10 @@ export class HUD {
 
     const stanceLabel = player.plateTimer > 0
       ? '插入防弹甲板'
+      : player.steadyAim
+      ? '屏息稳枪'
+      : player.quietStep
+      ? '低姿缓步'
       : player.isMounted
       ? '倚墙架枪'
       : player.wallProximity > 0.55

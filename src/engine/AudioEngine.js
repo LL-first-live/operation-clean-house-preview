@@ -986,10 +986,10 @@ export class AudioEngine {
     this._metalClick(this.ctx.currentTime, 1550 + Math.random() * 400, 0.03, 0.30 * intensity, dest);
   }
 
-  playFootstep(sprinting = false, isWoodIndoor = false) {
+  playFootstep(sprinting = false, isWoodIndoor = false, level = 1) {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    const vol = sprinting ? 0.18 : 0.105;
+    const vol = (sprinting ? 0.18 : 0.105) * level;
     if (isWoodIndoor) {
       // Hollow Georgian wooden floorboard thump + occasional subtle timber creak!
       this._subThump(now, 118 + Math.random() * 24, 38, 0.065, vol * 1.15);

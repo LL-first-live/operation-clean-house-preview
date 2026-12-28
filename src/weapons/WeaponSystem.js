@@ -261,6 +261,7 @@ export class WeaponSystem {
   }
 
   switchWeapon(index) {
+    if (this.viewmodel.interactions.action) return;
     if (index < 0 || index >= this.weapons.length || index === this.currentIndex) return;
     this.lastIndex = this.currentIndex;
     this.currentIndex = index;
@@ -295,11 +296,13 @@ export class WeaponSystem {
   }
 
   setFiring(down) {
+    if (down && this.viewmodel.interactions.action) return;
     this.isFiring = down;
     if (!down) this.semiLock = false;
   }
 
   setADS(down) {
+    if (down && this.viewmodel.interactions.action) return;
     this.isADS = down;
   }
 
@@ -407,7 +410,7 @@ export class WeaponSystem {
     this.audio.playShellClink(w.id === 'r870' ? 0.44 : 0.34, floorSurface);
     this.viewmodel.triggerFire(w);
 
-    const adsMult = this.isADS ? 0.50 : 1.0;
+    const adsMult = player.steadyAim ? .32 : this.isADS ? .50 : 1.0;
     const mountMult = player.isMounted ? 0.60 : 1.0;
     const pitchKick = w.recoilPitch * adsMult * mountMult * (0.95 + Math.random() * 0.25);
     const yawKick = (Math.random() - 0.5) * 2 * w.recoilYaw * adsMult * mountMult;
@@ -449,7 +452,7 @@ export class WeaponSystem {
     const ejectOrigin = eye.clone().addScaledVector(right, 0.28).addScaledVector(up, -0.16).addScaledVector(fwd, 0.28);
     this.spawnFloorDebris(ejectOrigin, right.clone().addScaledVector(up, 0.45), w.id === 'r870' ? 'hull' : 'brass', 1, 2.2);
 
-    const baseSpread = this.isADS ? w.adsSpread : w.hipSpread;
+    const baseSpread = this.isADS ? w.adsSpread * (player.steadyAim ? .55 : 1) : w.hipSpread;
     const moveSpread = Math.min(0.020, Math.hypot(player.velocity.x, player.velocity.z) * (this.isADS ? 0.0005 : 0.0018));
     const airSpread = player.grounded ? 0 : 0.022;
     const totalSpread = baseSpread + moveSpread + airSpread + this.dynamicSpread;
@@ -757,7 +760,7 @@ export class WeaponSystem {
     this.tracers.push({ mesh, dir, speed: 210, remaining: dist, life: 0.12 });
   }
 
-  spawnSparks(pos, normal, colorHex, count = 6, speedScale = 6.0, isDebris = false) {
+  spawnSparks(pos, normal, colorHex, count = 6, speedScale = 6.0, isDebris = false, size = 1) {
     const mat = isDebris
       ? new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.7, transparent: true, opacity: 1 })
       : new THREE.MeshBasicMaterial({
@@ -775,6 +778,7 @@ export class WeaponSystem {
         this.scene.remove(old.mesh);
       }
       const mesh = new THREE.Mesh(geo, mat.clone());
+      mesh.scale.setScalar(size);
       mesh.position.copy(pos);
       const vel = normal
         .clone()
@@ -1002,12 +1006,15 @@ export class WeaponSystem {
       this._fireShot(player, enemyManager);
     }
 
+    // Plate, melee and grenade actions may interrupt a reload.
+    if (!this.isReloading && reloadFrac === 0) this.viewmodel.isReloading = false;
     this.viewmodel.update(realDt, {
       isADS: this.isADS && !player.isSprinting,
       isSprinting: player.isSprinting,
       isSliding: player.isSliding,
       isCrouching: player.isCrouching,
       isMounted: player.isMounted,
+      steadyAim: player.steadyAim,
       wallProximity: player.wallProximity,
       strafeInput: player.lastStrafeInput || 0,
       leanAmount: player.leanAmount,

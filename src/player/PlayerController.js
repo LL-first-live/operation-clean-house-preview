@@ -44,6 +44,9 @@ export class PlayerController {
     this.leanAmount = 0; // -1 left .. +1 right
     this.isMounted = false;
     this.wallProximity = 0;
+    this.breath = 1;
+    this.breathSpent = this.steadyAim = this.quietStep = false;
+    this.footfall = 0;
     this.lastStrafeInput = 0;
     this._proxRay = new THREE.Raycaster();
     this._fwdDir = new THREE.Vector3();
@@ -82,6 +85,8 @@ export class PlayerController {
 
   _bindEvents() {
     window.addEventListener('keydown', (e) => {
+      // A consumed interaction must not turn into a right lean while E repeats.
+      if (e.code === 'KeyE' && e.repeat) return;
       this.keys[e.code] = true;
     });
     window.addEventListener('keyup', (e) => {
@@ -99,6 +104,8 @@ export class PlayerController {
   }
 
   clearInputs() {
+    this.steadyAim = this.quietStep = false;
+    this.footfall = 0;
     this.keys = {};
     this.velocity.set(0, 0, 0);
     this.isSprinting = false;
@@ -126,6 +133,9 @@ export class PlayerController {
     this.leanAmount = 0;
     this.isMounted = false;
     this.wallProximity = 0;
+    this.breath = 1;
+    this.breathSpent = this.steadyAim = this.quietStep = false;
+    this.footfall = 0;
     this.lastStrafeInput = 0;
     this.dashTimer = 0;
     this.dashCooldown = 0;
@@ -305,6 +315,13 @@ export class PlayerController {
     const crouchPressed = !!(this.keys['KeyC'] || this.keys['ControlLeft']);
     const sprintPressed = !!(this.keys['ShiftLeft'] || this.keys['ShiftRight']);
 
+    const stationary = !forward && !strafe && this.grounded && !this.isSliding && this.dashTimer <= 0;
+    if (!sprintPressed && this.breath > .38) this.breathSpent = false;
+    this.steadyAim = stationary && isADS && sprintPressed && !this.breathSpent;
+    this.breath = THREE.MathUtils.clamp(this.breath + realDt*(this.steadyAim ? -1/3 : 1/5),0,1);
+    if (!this.breath) this.breathSpent = true;
+    this.quietStep = crouchPressed && sprintPressed && !this.isSprinting && !this.isSliding && !this.steadyAim;
+
     const sinY = Math.sin(this.yaw);
     const cosY = Math.cos(this.yaw);
     const wishDir = new THREE.Vector3(
@@ -342,6 +359,7 @@ export class PlayerController {
       // Grounded Modern Warfare (2019) Clean House CQB movement pacing!
       let targetSpeed = 3.8 * weaponSpeedMult;
       if (this.isSprinting) targetSpeed = 6.2 * weaponSpeedMult;
+      else if (this.quietStep) targetSpeed = 1.16 * weaponSpeedMult;
       else if (this.isCrouching) targetSpeed = 2.1 * weaponSpeedMult;
       else if (isADS) targetSpeed = 2.2 * weaponSpeedMult;
 
@@ -406,13 +424,16 @@ export class PlayerController {
     const targetEye = this.isCrouching ? this.crouchEyeHeight : this.standEyeHeight;
     this.currentEyeHeight = THREE.MathUtils.lerp(this.currentEyeHeight, targetEye, Math.min(1, realDt * 13));
 
+    this.footfall = 0;
     // Footstep cadence
     const horizSpeed = Math.hypot(this.velocity.x, this.velocity.z);
     if (this.grounded && horizSpeed > 1.0 && !this.isSliding && this.dashTimer <= 0) {
       this.headbobPhase += realDt * (this.isSprinting ? 14.0 : 9.0);
       this.stepTimer -= realDt;
       if (this.stepTimer <= 0) {
-        this.audio.playFootstep(this.isSprinting, this.onMetal);
+        const soft = this.quietStep ? .16 : this.isCrouching ? .45 : 1;
+        this.audio.playFootstep(this.isSprinting, this.onMetal, soft);
+        this.footfall = (this.isSprinting ? 8.6 : 4.2) * soft;
         this.stepTimer = this.isSprinting ? 0.29 : this.isCrouching ? 0.54 : 0.42;
       }
     } else {

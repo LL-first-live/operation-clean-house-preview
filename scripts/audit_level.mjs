@@ -182,6 +182,8 @@ arena.civilianSpawns.forEach((sp, i) => {
 note(`Reachable civilians: ${reachCivs} / ${arena.civilianSpawns.length}`);
 
 const checks = [
+  ['B1 ledger', {...arena.ledger.position,y:-3.20},1.18],
+  ['2F study case', {...arena.studyCase.position,y:3.45},1.18],
   ['Exterior Breaker', { x: arena.breakerBox.position.x, y: 0, z: arena.breakerBox.position.z }, 1.6],
   ['B1 Breaker', { x: arena.b1BreakerBox.position.x, y: -3.20, z: arena.b1BreakerBox.position.z }, 1.6],
   ['1F Story Clue', { x: arena.storyClue1F.position.x, y: 0, z: arena.storyClue1F.position.z }, 2.0],
