@@ -2,7 +2,7 @@
   "name": "operation-clean-house-preview",
   "version": "1.0.0",
   "private": true,
-  "license": "LicenseRef-MIT-NC",
+  "license": "LicenseRef-MITNC-1.0",
   "type": "module",
   "description": "Operation Clean House (Public Preview) — Browser CQB Tactical FPS built with Three.js",
   "scripts": {
