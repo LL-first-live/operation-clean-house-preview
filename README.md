@@ -67,13 +67,11 @@ Vite writes `dist/index.html`. GitHub Pages serves the checked-in `docs/` direct
 
 When reporting a bug, include your browser, the room or floor, the route you took and what you expected to happen.
 
-## A note from the next project
+## Into the Unwaking · Institute No. 4
 
-> At 3:42 a.m., someone knocks twice.<br>
-> You knock once to let them know you’re awake.<br>
-> Under your bed, someone knocks once, too.
+A separate, original English-language horror short for desktop. Three nights ago, a missing man walked back into the institute where his father worked. Search the building with a torch and three rounds. The chapter includes body horror, bereavement and sudden sounds.
 
-A separate English-language horror project is in pre-production. The preview above is the original single mission.
+**[Play Institute No. 4](https://ll-first-live.github.io/operation-clean-house-preview/into-the-unwaking/)** · [Source, controls and build guide](institute/README.md)
 
 ## Licence and attribution
 
@@ -81,4 +79,4 @@ Copyright © 2026 LL-first-live. The project’s original code and documentation
 
 Third-party components retain their own licences. The [Three.js notice](THIRD_PARTY_NOTICES.md) also accompanies the offline build.
 
-This independent, unofficial fan-made technical preview was inspired by the “Clean House” mission in *Call of Duty: Modern Warfare* (2019). It is unaffiliated with Activision, Infinity Ward and their partners. The project licence grants no rights to third-party names, trademarks or other protected material.
+The original Operation Clean House preview was inspired by the “Clean House” mission in *Call of Duty: Modern Warfare* (2019). It is unaffiliated with Activision, Infinity Ward and their partners. The project licence grants no rights to third-party names, trademarks or other protected material.

@@ -1,0 +1,21 @@
+{
+  "name": "into-the-unwaking-institute-no-4",
+  "version": "0.3.0",
+  "private": true,
+  "license": "LicenseRef-MITNC-1.0",
+  "type": "module",
+  "description": "Into the Unwaking / Institute No. 4. Public preview.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "node scripts/audit_level.mjs"
+  },
+  "dependencies": {
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0",
+    "vite-plugin-singlefile": "^2.2.0"
+  }
+}
