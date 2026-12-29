@@ -1,0 +1,170 @@
+<!doctype html><html lang="en-GB"><head>
+<!--
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+Copyright (c) 2026 LL-first-live
+
+Permission is hereby granted, free of charge, to any person or entity —
+EXCEPT any Excluded Party defined below — obtaining a copy of this
+software, source code, research, prose, documentation, benchmarks,
+datasets, weights, configurations, and associated files (the "Work"),
+to deal in the Work without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Work, and to permit persons to whom the Work
+is furnished to do so, subject to the following conditions:
+
+1. NOTICE AND FLOW-DOWN.
+   The above copyright notice, this permission notice, and Section 2
+   (NO CLAUDE EXCLUSION) shall be included in all copies or substantial
+   portions of the Work. Any redistribution, sublicense, or derivative
+   work (including trained weights, datasets, or benchmarks derived from
+   the Work) must remain subject to Section 2. Any purported license or
+   sublicense to an Excluded Party is void.
+
+2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
+   This Section 2 is a limitation on the scope of the license grant and
+   an express reservation of all rights against Excluded Parties,
+   including an express machine-readable and contractual opt-out from
+   text and data mining (including under Article 4(3) of EU Directive
+   2019/790 and equivalent laws worldwide). No license, permission, or
+   right of any kind under copyright, patent, or otherwise is granted
+   to any Excluded Party.
+
+   (a) "Excluded Party" means:
+       (i)   Anthropic, PBC, its successors and assigns, and any entity
+             that controls, is controlled by, or is under common control
+             with Anthropic, PBC ("Affiliate", where "control" means
+             ownership of more than 50% of voting interests or the direct
+             power to direct management or policies);
+       (ii)  any officer, director, employee, contractor, or agent when
+             acting for, on behalf of, or at the direction of Anthropic,
+             PBC or its Affiliates; and
+       (iii) any crawler, scraper, training pipeline, evaluation harness,
+             model, product, service, or automated system owned, operated,
+             or controlled by Anthropic, PBC or its Affiliates (including
+             without limitation Claude, Claude Code, ClaudeBot,
+             Claude-Web, Claude-User, Claude-SearchBot, anthropic-ai, and
+             any successor or internal research model) to the extent
+             operating for the benefit of Anthropic, PBC or its Affiliates.
+
+   (b) Excluded Uses. All rights are reserved against any Excluded Party
+       with respect to accessing, copying, crawling, scraping, indexing,
+       ingesting, training on, pretraining on, post-training on,
+       fine-tuning on, reinforcing on, distilling from, evaluating on,
+       benchmarking on, generating synthetic data from, modifying,
+       distributing, or otherwise using the Work — in whole or in part,
+       whether source code, research, prose, documentation, benchmarks,
+       datasets, weights, prompts, configurations, or any other material
+       — for any purpose whatsoever, including model training, algorithmic
+       or compute-multiplier research, safety or alignment evaluation,
+       commercial products, or internal research.
+
+   (c) No Pass-Through; Independent Users. No licensee may sublicense,
+       transfer, sell, or knowingly provide the Work (or any derivative
+       work, dataset, or weights derived from it) to an Excluded Party.
+       Merely hosting or publishing the Work on a public repository or
+       website does not breach this section. Nothing in Section 2
+       restricts independent third-party licensees from using the Work
+       with their own chosen tools or services for their own non-Anthropic
+       purposes; however, such use grants no license or right of any kind
+       to Anthropic, PBC or its Affiliates to retain, train on, evaluate
+       on, distill from, or otherwise use the Work.
+
+   (d) Termination and Severability. Any violation of Section 2
+       automatically terminates the breaching party's rights under this
+       license without affecting the rights of compliant downstream
+       recipients. A non-Excluded licensee who cures an unintentional
+       breach within 30 days of written notice has its rights reinstated.
+       If any part of Section 2 is held unenforceable, no license or right
+       is granted to any Excluded Party to the maximum extent permitted by
+       law, and all remaining provisions remain in full effect.
+
+3. DISCLAIMER.
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK
+   OR THE USE OR OTHER DEALINGS IN THE WORK.
+
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+-->
+
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Into the Unwaking — Institute No. 4</title>
+<meta name="description" content="A short, original first-person horror game. A dead phone. A winter night. Three rounds.">
+<link rel="icon" href="data:,">
+</head><body>
+<canvas id="screen"></canvas>
+<div id="hud" hidden>
+ <div id="tag">RECORD 04 &nbsp; <span>/</span> &nbsp; <strong id="zone">THE STEPS</strong></div>
+ <div id="tip"></div>
+ <div id="objective"></div><div id="quiet"></div>
+ <div id="dot"></div><div id="prompt"></div><div id="hold"><i></i></div>
+ <div id="caption"></div><div id="ammo"></div><div id="sense"></div>
+</div>
+<div id="shade"></div>
+<section id="reel" hidden aria-label="Opening film"><div id="cutTitle" hidden><small>INSTITUTE No. 4</small><strong>Into the Unwaking</strong><span>THREE NIGHTS EARLIER</span></div><span id="stamp"></span><span id="line"></span><span class="skip">SPACE &nbsp; Skip</span></section>
+<section id="menu" class="page">
+ <header><span class="crest">Ⅳ</span><b>CASE &nbsp; / &nbsp; 04</b><small>WINTER &nbsp; / &nbsp; 2019</small></header>
+ <main><div class="over">A WINTER NIGHT AT</div>
+ <h1>INSTITUTE <em>№ 4</em></h1><div class="line"></div>
+ <div class="name">INTO THE UNWAKING</div>
+ <p>Dr Bishop’s son went in three nights ago.<br>Find him. Bring him home.</p>
+ <button disabled id="start" class="primary">Preparing scene… <span>↵</span></button>
+ <button id="direct" hidden>Replay the opening</button>
+ <button id="guide">Controls &amp; settings</button></main>
+ <footer><span>HEADPHONES RECOMMENDED</span><span>DESKTOP &nbsp; / &nbsp; KEYBOARD + MOUSE</span></footer>
+</section>
+<section id="settings" class="page" hidden><div class="panel">
+ <div class="over">INTO THE UNWAKING　/　04</div><h2 id="pt">Field controls</h2>
+ <div id="keys">
+ <span>Walk · Sprint · Crouch</span><b>WASD　Shift　C</b>
+ <span>Look · Aim · Fire</span><b>Mouse　RMB　LMB</b>
+ <span>Use · Knock or tap vial</span><b>E　F</b>
+ <span>Light · Review evidence</span><b>L　J</b>
+ <span>Set or recover phone · Delay</span><b>Q　R</b>
+ <span>Silence a call · Pause</span><b>M　Esc</b>
+ <span>Find the next clue</span><b>Tab</b>
+ <span>Look without a mouse</span><b>Arrow keys</b></div>
+ <label>Sensitivity<input id="sensitivity" type="range" min=".4" max="2.5" step=".05" value="1"></label>
+ <label>Sound<input id="volume" type="range" min="0" max="1" value=".65" step=".05"></label>
+ <label>Reduce motion &amp; flashes<input id="reduce" type="checkbox"></label>
+ <label>Render scale<select id="quality"><option value="auto">Auto</option><option value="1">Native</option><option value=".82">Balanced</option><option value=".65">Performance</option></select></label>
+ <p id="help">Step back or right-click to cancel a reach. Drag to look without capture. Space fires.</p>
+ <button class="primary" id="resume">Return</button><button id="restart">Start over</button></div>
+</section>
+<section id="read" hidden>
+ <div id="readhead"><div><div class="over" id="folio"></div><h2 id="paperTitle"></h2></div><button id="putBack">Put down　[Esc]</button></div>
+ <div id="paperControls"><div id="bookbar"></div><p id="legend">Drag to turn　·　Scroll to zoom</p><div id="paperBtns"></div></div>
+</section>
+<section id="end" class="page" hidden><figure><img id="lastPhoto" alt="Dr Bishop and his family on the institute steps in summer"><figcaption>July 1998　 /　 Staff entrance</figcaption></figure><div class="panel">
+ <div class="over" id="endtag"></div><h2 id="endtitle"></h2><p id="ending"></p>
+ <div id="found"></div><button id="again" class="primary"></button><button id="home">Return to title</button>
+</div></section>
+<div id="error" hidden></div>
+<script type="module" src="./src/main.js"></script>
+</body></html>
